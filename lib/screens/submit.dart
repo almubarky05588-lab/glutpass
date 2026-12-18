@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../content.dart';
 import '../core.dart';
 
 /// طبق مقترح أثناء إضافة مكان جديد — اسم وصورة اختيارية
@@ -1000,8 +1001,8 @@ class _LocationPickerState extends State<LocationPicker> {
                 ),
                 children: [
                   TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    // نفس مصدر الخريطة الرئيسية — يُدار من لوحة التحكم
+                    urlTemplate: Content.tileUrl,
                     userAgentPackageName: 'com.glutpass.glutpass',
                     maxNativeZoom: 19,
                   ),
@@ -1087,8 +1088,8 @@ class _LocationPickerState extends State<LocationPicker> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   color: Colors.white70,
-                  child: const Text('© OpenStreetMap',
-                      style: TextStyle(fontSize: 9, color: cGrey)),
+                  child: Text(Content.mapAttribution,
+                      style: const TextStyle(fontSize: 9, color: cGrey)),
                 ),
               ),
             ]),
