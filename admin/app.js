@@ -1,5 +1,17 @@
 import { sb } from './client.js';
 import './auth.js';
+
+// شعار التطبيق بدل الحرف — في شاشة الدخول والشريط الجانبي وأيقونة التبويب
+(() => {
+  const url = './icon.svg';
+  document.querySelectorAll('.logo').forEach(el => {
+    el.textContent = '';
+    el.style.background = `url(${url}) center/cover no-repeat`;
+  });
+  const l = document.createElement('link');
+  l.rel = 'icon'; l.type = 'image/svg+xml'; l.href = url;
+  document.head.append(l);
+})();
 const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
