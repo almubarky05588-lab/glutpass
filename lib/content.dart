@@ -39,12 +39,28 @@ class Content {
         'عن أي مكان.',
     // رقم التطبيق في آبل — يبقى فارغاً حتى يُنشر، وعندها يظهر زر التقييم
     'app.ios_id': '',
+    // ── مصدر الخريطة — يُبدَّل من لوحة التحكم بلا بناء جديد ──
+    'map.tile_url': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    'map.attribution': '© OpenStreetMap',
   };
 
   static Map<String, String> _live = {};
 
   /// النص المطلوب — من الخادم إن توفّر، وإلا من النسخة المدمجة.
   static String t(String key) => _live[key] ?? _bundled[key] ?? '';
+
+  /// رابط بلاط الخريطة. نرفض أي قيمة لا تحمل {z} لأنها تكسر الخريطة،
+  /// فنعود للمصدر المدمج بدل أن يرى المستخدم شاشة رمادية.
+  static String get tileUrl {
+    final u = t('map.tile_url').trim();
+    return u.contains('{z}') ? u : _bundled['map.tile_url']!;
+  }
+
+  /// حقوق مزوّد الخريطة — إظهارها شرط في تراخيص المزوّدين جميعاً.
+  static String get mapAttribution {
+    final a = t('map.attribution').trim();
+    return a.isEmpty ? _bundled['map.attribution']! : a;
+  }
 
   /// يُستدعى عند إقلاع التطبيق. لا يرمي استثناءً أبداً.
   static Future<void> load() async {
