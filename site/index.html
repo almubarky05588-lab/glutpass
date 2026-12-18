@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GlutPass — كُل بثقة، من غير قلق الجلوتين</title>
 <meta name="description" content="أول دليل سعودي للمطاعم والأطباق الخالية من الجلوتين، مبني على تجارب حقيقية وتصويت مجتمع السيلياك.">
+<link rel="stylesheet" href="./mock.css">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 
@@ -14,6 +15,7 @@
   --greenLt:#E8F3E4; --greenBd:#BFD8C9;
   --ink:#152018; --grey:#5C6B60; --grey2:#6B7A70; --grey3:#9AA79E;
   --bd:#B7C2B9; --bg:#F3F6F0; --amber:#B27716; --amberLt:#FDF3E3; --amberBd:#EBD9B8;
+  --mk-logo:url('./icon.svg');
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -45,7 +47,7 @@ nav .links a:hover{color:var(--green)}
 .hero::before{width:620px;height:620px;top:-180px;right:-170px}
 .hero::after{width:430px;height:430px;bottom:-200px;right:38%}
 .hero .wrap{position:relative;z-index:1;display:grid;
-  grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+  grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px;align-items:center}
 .pill{display:inline-flex;align-items:center;gap:7px;background:#fff;
   border:1px solid var(--greenBd);color:var(--green);border-radius:30px;
   padding:7px 16px;font-size:13.5px;font-weight:700}
@@ -90,7 +92,7 @@ h2{font-size:40px;font-weight:800;text-align:center;line-height:1.35;margin-top:
 .sc.ok .n{color:var(--green)} .sc.warn .n{color:var(--amber)}
 
 /* ───── المميزات ───── */
-.three{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:46px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:46px}
 .fc{background:#fff;border:1px solid #E7ECE6;border-radius:22px;padding:22px;
   text-align:center;box-shadow:0 2px 14px rgba(21,32,24,.04)}
 .fc .shot{width:100%;aspect-ratio:348/428;border-radius:14px;background:var(--bg);
@@ -144,7 +146,8 @@ footer .copy{text-align:center;color:var(--grey3);font-size:13px;margin-top:44px
   padding-top:22px;border-top:1px solid #E2E8E1}
 
 @media(max-width:900px){
-  .hero .wrap,.two,.three,.four,footer .cols{grid-template-columns:1fr}
+  .hero .wrap,.two,.three,footer .cols{grid-template-columns:minmax(0,1fr)}
+  .four{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hero .wrap{gap:46px}
   h1{font-size:38px} h2{font-size:28px}
   nav .links{display:none}
@@ -184,7 +187,46 @@ footer .copy{text-align:center;color:var(--grey3);font-size:13px;margin-top:44px
       </div>
       <div class="stat">★ ٤٫٨ تقييم · +١٬٩٠٠ تصويت مجتمعي · ٤٨ مطعماً موثقاً</div>
     </div>
-    <div class="shot-hero" role="img" aria-label="واجهة تطبيق GlutPass"></div>
+    <div class="hero-frame">
+<div class="mk home" style="height:822px">
+  <div class="bar"><span>١٠:٤٢</span><div class="sp"></div><div class="bat"><b></b></div><div class="sig"><i></i><i></i><i></i><i></i></div><span style="margin-inline-start:5px">5G</span></div>
+  <div class="hd"><div class="top">
+    <div class="lg"></div>
+    <div class="nm"><b>GlutPass</b><span>مجتمع خالي من الجلوتين</span></div>
+    <div class="av"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/></svg></div></div></div>
+  <div class="srch">ابحث عن مطعم أو طبق...<span class="mg">⌕</span></div>
+  <div class="bn"><span class="tag">إعلان</span>
+    <div class="logo">P</div>
+    <b>بي إف تشانجز</b>
+    <h4>خصم ٢٠٪ على أطباق الجلوتين‑فري</h4>
+    <p>بمناسبة إطلاق قائمتهم الآمنة الجديدة</p>
+    <div class="dots"><i></i><i class="on"></i><i></i></div></div>
+  <div class="nums">
+    <div><b>٤٨</b><span>مطعم</span></div>
+    <div><b>٣١٢</b><span>طبق</span></div>
+    <div><b>١٬٩٤٠</b><span>تصويت</span></div></div>
+  <div class="lg2">
+    <div class="a">✓ منطقة تحضير منفصلة — آمنة للسيلياك</div>
+    <div class="b">⚠ مشتركة / غير معروفة — تحقّق قبل الطلب</div></div>
+  <div class="cities"><span class="on">الكل</span><span>الرياض</span><span>جدة</span><span>الدمام</span></div>
+  <div class="ttl"><b>الأكثر تصويتاً</b><span class="st">★</span><a>عرض الكل</a></div>
+  <div class="pl"><span class="bg">✓ آمن للسيلياك</span>
+    <div class="tx"><b>بي إف تشانجز</b><div class="en">P.F. Chang's</div>
+      <div class="mt">آسيوي · النخيل مول</div>
+      <div class="rt">★★★★★ <span>(١٢٨ صوت)</span></div></div>
+    <div class="ic" style="background:#9B1C31">P</div></div>
+  <div class="pl"><span class="bg">✓ آمن للسيلياك</span>
+    <div class="tx"><b>شيك شاك</b><div class="en">Shake Shack</div>
+      <div class="mt">برجر · بوليفارد سيتي</div>
+      <div class="rt">★★★★☆ <span>(٩٦ صوت)</span></div></div>
+    <div class="ic" style="background:#1B2420">S</div></div>
+  <div class="fab">+</div>
+  <div class="tabs">
+    <div class="on"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg>الرئيسية</div><div><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 7z"/><path d="M9 4v13M15 7v12.5"/></svg>الخريطة</div>
+    <div><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/></svg>حسابي</div><div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></svg>عن التطبيق</div></div>
+  <div class="bottom"></div>
+</div>
+    </div>
   </div>
 </div>
 
@@ -225,17 +267,70 @@ footer .copy{text-align:center;color:var(--grey3);font-size:13px;margin-top:44px
     <h2>كل ما تحتاجه قبل أول قضمة</h2>
     <div class="three">
       <div class="fc">
-        <div class="shot" style="background-image:url('./img/search.webp')"></div>
+        <div class="shot-frame"><div class="mk">
+  <div class="bar"><span>١٠:٤٢</span><div class="sp"></div><div class="bat"><b></b></div><div class="sig"><i></i><i></i><i></i><i></i></div><span style="margin-inline-start:5px">5G</span></div>
+  <div class="ihd"><span>‹</span><div class="sp"></div>البحث<div class="sp"></div><span style="opacity:0">‹</span></div>
+  <div class="sfield">برجر<span class="x">✕</span><span style="color:#146C43">⌕</span></div>
+  <div class="chips"><span class="on">الأعلى تصويتاً</span><span>آمن للسيلياك</span><span>الأقرب لك</span></div>
+  <div class="cnt">٣ نتائج لـ «برجر»</div>
+  <div class="pl"><span class="bg">✓ آمن للسيلياك</span>
+    <div class="tx"><b>شيك شاك</b><div class="en">Shake Shack</div>
+      <div class="mt">برجر بدون خبز + بطاطس آمنة</div>
+      <div class="rt">★★★★☆ <span>(٤٩ صوت)</span></div></div>
+    <div class="ic" style="background:#1B2420">S</div></div>
+  <div class="pl"><span class="bg" style="background:#FDF3E3;color:#B27716">⚠ تحقّق قبل الطلب</span>
+    <div class="tx"><b>تكساس رود هاوس</b><div class="en">Texas Roadhouse</div>
+      <div class="mt">خيارات محدودة — اسأل الفرع</div>
+      <div class="rt">★★★☆☆ <span>(٢٢ صوت)</span></div></div>
+    <div class="ic" style="background:#7A5A28">T</div></div>
+  <div class="pl"><span class="bg">✓ آمن للسيلياك</span>
+    <div class="tx"><b>هرفي</b><div class="en">Herfy</div>
+      <div class="mt">خبز خالٍ من الجلوتين متوفر</div>
+      <div class="rt">★★★★☆ <span>(٣٤ صوت)</span></div></div>
+    <div class="ic" style="background:#146C43">H</div></div>
+</div></div>
         <h3>ابحث وقارن بسرعة</h3>
         <p>فلترة حسب الأمان والمدينة ونوع الأكل، ونتائج مرتبة بتصويت المجتمع.</p>
       </div>
       <div class="fc">
-        <div class="shot" style="background-image:url('./img/detail.webp')"></div>
+        <div class="shot-frame"><div class="mk">
+  <div class="bar"><span>١٠:٤٢</span><div class="sp"></div><div class="bat"><b></b></div><div class="sig"><i></i><i></i><i></i><i></i></div><span style="margin-inline-start:5px">5G</span></div>
+  <div class="ihd"><span>♡</span><div class="sp"></div>تفاصيل المطعم<div class="sp"></div><span>›</span></div>
+  <div class="dcard">
+    <div class="ic">P</div>
+    <div class="tx"><b>بي إف تشانجز</b><div class="en">P.F. Chang's</div>
+      <div class="ad">الرياض — النخيل مول، الدور الأرضي</div>
+      <div class="rt">★★★★★ <span style="color:#9AA79E">(١٢٨ صوت)</span> 4.6 · <em>● مفتوح الآن</em></div></div></div>
+  <div class="badges">
+    <div>✓ قائمة معتمدة خالية من الجلوتين</div>
+    <div>✓ منطقة تحضير منفصلة آمنة للسيلياك</div></div>
+  <div class="seg"><span class="on">الأطباق</span><span>التقييمات</span><span>الموقع</span></div>
+  <div class="dsh">أطباق موصى بها من المجتمع</div>
+</div></div>
         <h3>تفاصيل تطمئنك</h3>
         <p>قائمة الأطباق الآمنة والأسعار وإجراءات المطبخ — قدامك قبل ما تقرر.</p>
       </div>
       <div class="fc">
-        <div class="shot" style="background-image:url('./img/map.webp')"></div>
+        <div class="shot-frame"><div class="mk">
+  <div class="map">
+    <div class="blob" style="width:160px;height:140px;top:60px;right:-30px"></div>
+    <div class="blob" style="width:120px;height:110px;bottom:10px;left:-25px"></div>
+    <div class="blob" style="width:80px;height:75px;top:150px;right:150px"></div>
+    <div class="rd" style="top:118px;right:0;left:0;height:12px"></div>
+    <div class="rd" style="top:205px;right:0;left:0;height:9px"></div>
+    <div class="rd" style="top:272px;right:0;left:0;height:7px"></div>
+    <div class="rd" style="top:0;bottom:0;right:105px;width:12px"></div>
+    <div class="rd" style="top:0;bottom:0;right:215px;width:9px"></div>
+    <div class="rd" style="top:0;bottom:0;right:300px;width:7px"></div>
+    <div class="pk" style="top:155px;right:62px"></div>
+    <div class="pk" style="top:132px;right:180px"></div>
+    <div class="pk" style="top:242px;right:140px"></div>
+    <div class="pk am" style="top:262px;right:258px"></div>
+    <div class="pk" style="top:188px;right:310px"></div>
+    <div class="msearch">ابحث في الخريطة...<span style="margin-inline-start:auto;color:#146C43">⌕</span></div>
+    <div class="mchips"><span>الكل</span><span class="on">آمن للسيلياك</span><span>مقاهي</span><span>مخابز</span></div>
+  </div>
+</div></div>
         <h3>خريطة قريبة منك</h3>
         <p>شوف المطاعم الآمنة حولك على الخريطة، واحصل على الاتجاهات بضغطة.</p>
       </div>
@@ -318,5 +413,17 @@ footer .copy{text-align:center;color:var(--grey3);font-size:13px;margin-top:44px
   </div>
 </footer>
 
+<script>
+// الماكيتات مبنية بعرض ٣٨٠ ثابت؛ نقلّصها لتملأ حاويتها مهما كان عرض الشاشة
+function fitMocks(){
+  document.querySelectorAll('.hero-frame,.shot-frame').forEach(f=>{
+    const m=f.querySelector('.mk'); if(!m) return;
+    const s=f.getBoundingClientRect().width/380;
+    m.style.transform='scale('+s+')';
+    if(f.classList.contains('hero-frame')) f.style.height=(m.offsetHeight*s)+'px';
+  });
+}
+addEventListener('resize',fitMocks); addEventListener('load',fitMocks); fitMocks();
+</script>
 </body>
 </html>
