@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../content.dart';
 import '../core.dart';
 import 'details.dart';
 
@@ -348,7 +349,8 @@ class _MapScreenState extends State<MapScreen> {
             ),
             children: [
               TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                // المصدر يُدار من لوحة التحكم — تبديل المزوّد بلا بناء جديد
+                urlTemplate: Content.tileUrl,
                 userAgentPackageName: 'com.glutpass.glutpass',
                 maxNativeZoom: 19,
               ),
@@ -537,8 +539,8 @@ class _MapScreenState extends State<MapScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               color: Colors.white70,
-              child: const Text('© OpenStreetMap',
-                  style: TextStyle(fontSize: 9, color: cGrey)),
+              child: Text(Content.mapAttribution,
+                  style: const TextStyle(fontSize: 9, color: cGrey)),
             ),
           ),
 
