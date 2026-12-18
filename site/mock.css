@@ -1,0 +1,183 @@
+/* ───────────────────────────────────────────────
+   ماكيتات شاشات التطبيق — مبنية بـ CSS لا صوراً،
+   فتبقى حادة على أي شاشة وخفيفة في التحميل.
+   المقاس الأصلي ٣٨٠ بكسل عرضاً كما في فيجما.
+   ─────────────────────────────────────────────── */
+.mk{width:380px;transform-origin:top center;font-size:13px;line-height:1.6;
+  position:relative;
+  background:#F4F6F4;border-radius:36px;overflow:hidden;
+  border:7px solid #1B2420;box-shadow:0 26px 50px rgba(13,51,31,.22)}
+.mk *{box-sizing:border-box}
+
+/* شريط الحالة */
+.mk .bar{display:flex;align-items:center;padding:9px 20px 4px;background:#146C43;
+  color:#fff;font-size:11.5px;font-weight:700}
+.mk .bar .sp{flex:1}
+.mk .bar .sig{display:flex;gap:3px;align-items:flex-end;margin-inline-start:5px}
+.mk .bar .sig i{width:2.5px;background:#fff;border-radius:1px;display:block}
+.mk .bar .sig i:nth-child(1){height:4px}.mk .bar .sig i:nth-child(2){height:6px}
+.mk .bar .sig i:nth-child(3){height:8px}.mk .bar .sig i:nth-child(4){height:10px}
+.mk .bat{width:22px;height:11px;border:1.3px solid #fff;border-radius:3px;
+  padding:1.4px;margin-inline-start:5px}
+.mk .bat b{display:block;height:100%;width:72%;background:#fff;border-radius:1px}
+
+/* الهيدر الأخضر */
+.mk .hd{background:#146C43;color:#fff;padding:8px 18px 40px;position:relative;
+  overflow:hidden}
+.mk .hd::after{content:'';position:absolute;left:-40px;top:-30px;width:150px;
+  height:150px;border-radius:50%;background:rgba(255,255,255,.05)}
+.mk .hd .top{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.mk .hd .nm{text-align:right}
+.mk .hd .nm b{font-size:17px;font-weight:800;display:block;line-height:1.3}
+.mk .hd .nm span{font-size:10.5px;opacity:.85}
+.mk .hd .lg{width:34px;height:34px;border-radius:10px;background:#fff;
+  background-image:var(--mk-logo);background-size:cover}
+.mk .hd .av{margin-inline-start:auto;width:32px;height:32px;border-radius:50%;
+  background:rgba(255,255,255,.16);display:flex;align-items:center;
+  justify-content:center;font-size:15px}
+
+/* البحث */
+.mk .srch{margin:-22px 14px 0;background:#fff;border-radius:13px;padding:11px 14px;
+  display:flex;align-items:center;gap:8px;color:#9AA79E;font-size:12.5px;
+  box-shadow:0 3px 12px rgba(21,32,24,.07);position:relative;z-index:2}
+.mk .srch .mg{margin-inline-start:auto;color:#146C43;font-size:13px}
+
+/* بنر الإعلان */
+
+.mk .bn{margin:14px 14px 0;background:linear-gradient(135deg,#1A7A4C,#0F5636);
+  border-radius:15px;padding:14px 16px;color:#fff;position:relative;
+  overflow:hidden;min-height:112px}
+.mk .bn .tag{position:absolute;top:10px;right:14px;background:rgba(255,255,255,.2);
+  border-radius:7px;padding:2px 8px;font-size:9px;font-weight:700}
+.mk .bn b{display:block;font-size:12.5px;margin-top:10px;opacity:.9}
+.mk .bn h4{font-size:14.5px;font-weight:800;margin-top:3px}
+.mk .bn p{font-size:10px;opacity:.75;margin-top:3px}
+.mk .bn .logo{position:absolute;left:16px;top:50%;transform:translateY(-50%);
+  width:46px;height:46px;border-radius:50%;background:#9B1C31;color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:19px;
+  font-weight:800}
+.mk .bn .dots{display:flex;gap:4px;justify-content:center;margin-top:10px}
+.mk .bn .dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.4)}
+.mk .bn .dots i.on{background:#fff;width:14px;border-radius:3px}
+
+/* بطاقات الأرقام */
+.mk .nums{display:flex;gap:8px;margin:14px 14px 0}
+.mk .nums div{flex:1;background:#E9F1E6;border-radius:12px;padding:13px 6px;
+  text-align:center}
+
+.mk .nums b{display:block;font-size:15.5px;font-weight:800;color:#146C43}
+.mk .nums span{font-size:9.5px;color:#6B7A70}
+
+/* شارتا الأمان */
+.mk .lg2{margin:12px 14px 0}
+.mk .lg2 div{display:flex;align-items:center;gap:6px;border-radius:10px;
+  padding:9px 12px;font-size:10.5px;font-weight:700;margin-bottom:6px}
+.mk .lg2 .a{background:#E9F1E6;color:#146C43}
+.mk .lg2 .b{background:#FDF3E3;color:#B27716}
+
+/* فلاتر المدن */
+.mk .cities{display:flex;gap:7px;margin:14px 14px 0}
+.mk .cities span{border-radius:20px;padding:6px 15px;font-size:11px;
+  font-weight:700;background:#fff;color:#152018;border:1px solid #E5EAE5}
+.mk .cities span.on{background:#146C43;color:#fff;border-color:#146C43}
+
+/* عنوان القائمة */
+.mk .ttl{display:flex;align-items:center;margin:16px 14px 10px}
+.mk .ttl b{font-size:14px;font-weight:800}
+.mk .ttl .st{color:#E0A32A;margin-inline-start:5px;font-size:12px}
+.mk .ttl a{margin-inline-start:auto;color:#146C43;font-size:10.5px;font-weight:700}
+
+/* بطاقات المطاعم */
+.mk .pl{margin:0 14px 9px;background:#fff;border-radius:14px;padding:12px 13px;
+  display:flex;align-items:center;gap:11px;border:1px solid #EDF1EC}
+.mk .pl .ic{width:40px;height:40px;border-radius:50%;color:#fff;font-size:16px;
+  font-weight:800;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;order:1}
+.mk .pl .tx{flex:1;text-align:right;order:2;min-width:0}
+.mk .pl .tx b{font-size:13px;font-weight:800;display:block}
+.mk .pl .tx .en{font-size:9px;color:#9AA79E}
+.mk .pl .tx .mt{font-size:9.5px;color:#6B7A70;margin-top:1px}
+.mk .pl .tx .rt{font-size:9.5px;color:#E0A32A;margin-top:2px}
+.mk .pl .tx .rt span{color:#9AA79E}
+.mk .pl .bg{order:3;background:#E9F1E6;color:#146C43;border-radius:8px;
+  padding:4px 8px;font-size:9px;font-weight:700;white-space:nowrap;align-self:flex-start}
+
+/* الزر العائم وشريط التبويب */
+.mk .fab{position:absolute;bottom:46px;left:50%;transform:translateX(-50%);
+  width:50px;height:50px;border-radius:50%;background:#146C43;color:#fff;
+  font-size:26px;font-weight:300;display:flex;align-items:center;
+  justify-content:center;box-shadow:0 7px 18px rgba(20,108,67,.4);z-index:3}
+.mk .tabs{display:flex;background:#fff;border-top:1px solid #EDF1EC;
+  padding:9px 10px 6px;position:absolute;bottom:0;right:0;left:0}
+.mk .tabs div{flex:1;text-align:center;font-size:9px;color:#9AA79E}
+.mk .tabs div.on{color:#146C43;font-weight:700}
+.mk .tabs i{display:block;margin:0 auto 3px;width:17px;height:17px;font-style:normal}
+.mk .tabs svg{width:17px;height:17px;display:block;margin:0 auto 3px;
+  stroke:currentColor;fill:none;stroke-width:1.6}
+.mk .av svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:1.6}
+.mk .bottom{height:4px;width:110px;background:#1B2420;border-radius:3px;
+  margin:0 auto;opacity:.25;position:absolute;bottom:6px;right:0;left:0}
+
+/* ── لقطات مقصوصة (المميزات) ── */
+.shot-frame{width:100%;aspect-ratio:348/428;border-radius:14px;overflow:hidden;
+  background:#F4F6F4;position:relative}
+.shot-frame .mk{width:380px;border:none;border-radius:0;box-shadow:none;
+  position:absolute;top:0;right:0;transform-origin:top right}
+.hero-frame{width:100%;max-width:400px;margin-inline:auto;position:relative}
+.hero-frame .mk{position:absolute;top:0;right:0;transform-origin:top right}
+
+/* رأس شاشة داخلية */
+.mk .ihd{background:#146C43;color:#fff;padding:10px 16px 30px;display:flex;
+  align-items:center;gap:10px;font-size:14px;font-weight:800}
+.mk .ihd .sp{flex:1}
+.mk .ihd span{font-weight:400;opacity:.9;font-size:15px}
+
+/* شاشة البحث */
+.mk .sfield{margin:12px 14px 0;background:#fff;border:1.5px solid #146C43;
+  border-radius:12px;padding:10px 13px;display:flex;align-items:center;gap:8px;
+  font-size:12.5px}
+.mk .sfield .x{margin-inline-start:auto;color:#9AA79E}
+.mk .chips{display:flex;gap:6px;margin:10px 14px 0;flex-wrap:wrap}
+.mk .chips span{border-radius:18px;padding:5px 12px;font-size:10px;font-weight:700;
+  background:#fff;border:1px solid #E5EAE5;color:#152018}
+.mk .chips span.on{background:#146C43;color:#fff;border-color:#146C43}
+.mk .cnt{margin:12px 14px 6px;font-size:10.5px;color:#6B7A70;text-align:right}
+
+/* شاشة التفاصيل */
+.mk .dcard{margin:-22px 14px 0;background:#fff;border-radius:16px;padding:13px;
+  display:flex;gap:11px;box-shadow:0 4px 16px rgba(21,32,24,.08);
+  position:relative;z-index:2}
+.mk .dcard .ic{width:44px;height:44px;border-radius:50%;background:#9B1C31;
+  color:#fff;font-size:17px;font-weight:800;display:flex;align-items:center;
+  justify-content:center;flex-shrink:0;order:1}
+.mk .dcard .tx{flex:1;text-align:right;order:2}
+.mk .dcard .tx b{font-size:14px;font-weight:800;display:block}
+.mk .dcard .tx .en{font-size:9px;color:#9AA79E}
+.mk .dcard .tx .ad{font-size:9.5px;color:#6B7A70;margin-top:3px}
+.mk .dcard .tx .rt{font-size:9.5px;margin-top:3px;color:#E0A32A}
+.mk .dcard .tx .rt em{font-style:normal;color:#146C43;font-weight:700}
+.mk .badges{margin:10px 14px 0}
+.mk .badges div{background:#E9F1E6;color:#146C43;border-radius:9px;padding:6px 11px;
+  font-size:10px;font-weight:700;margin-bottom:5px;text-align:right}
+.mk .seg{display:flex;gap:6px;margin:10px 14px 0;background:#EFF2EE;
+  border-radius:11px;padding:4px}
+.mk .seg span{flex:1;text-align:center;padding:6px;font-size:11px;
+  border-radius:8px;color:#6B7A70;font-weight:700}
+.mk .seg span.on{background:#fff;color:#152018;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.mk .dsh{margin:12px 14px 0;font-size:11px;font-weight:800;text-align:right}
+
+/* شاشة الخريطة */
+.mk .map{height:300px;background:#F2F5F0;position:relative;overflow:hidden}
+.mk .map .rd{position:absolute;background:#fff}
+.mk .map .pk{position:absolute;width:19px;height:19px;border-radius:50% 50% 50% 0;
+  transform:rotate(-45deg);background:#146C43;border:2.5px solid #fff;
+  box-shadow:0 2px 5px rgba(0,0,0,.25)}
+.mk .map .pk.am{background:#C2770F}
+.mk .map .blob{position:absolute;border-radius:45%;background:#E1EADD}
+.mk .msearch{position:absolute;top:10px;right:14px;left:14px;background:#fff;
+  border-radius:11px;padding:9px 13px;display:flex;align-items:center;gap:7px;
+  font-size:12px;color:#9AA79E;box-shadow:0 3px 10px rgba(0,0,0,.1);z-index:2}
+.mk .mchips{position:absolute;top:56px;right:14px;left:14px;display:flex;gap:6px;z-index:2}
+.mk .mchips span{border-radius:16px;padding:5px 11px;font-size:10px;font-weight:700;
+  background:#fff;color:#152018;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.mk .mchips span.on{background:#146C43;color:#fff}
