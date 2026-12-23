@@ -27,6 +27,8 @@ class _MapScreenState extends State<MapScreen> {
 
   _Pin? _sel;
   LatLng? _me;
+  // يُرفع إن رفض مزوّد الخريطة تسليم البلاط (حظر أو انقطاع)
+  bool _tilesFailed = false;
   bool _locating = false;
   bool _mapReady = false;
 
@@ -353,6 +355,13 @@ class _MapScreenState extends State<MapScreen> {
                 urlTemplate: Content.tileUrl,
                 userAgentPackageName: 'com.glutpass.glutpass',
                 maxNativeZoom: 19,
+                // بدل شاشة رمادية صامتة، نخبر المستخدم أن الخريطة لم تُحمّل
+                errorTileCallback: (_, __, ___) {
+                  if (_tilesFailed) return;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) setState(() => _tilesFailed = true);
+                  });
+                },
               ),
               if (_me != null)
                 MarkerLayer(markers: [
@@ -432,6 +441,37 @@ class _MapScreenState extends State<MapScreen> {
               ]),
             ),
           ),
+
+          if (_tilesFailed)
+            Positioned(
+              top: 58,
+              right: 12,
+              left: 12,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                decoration: BoxDecoration(
+                  color: cAmberBg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: cAmber.withValues(alpha: 0.35)),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.wifi_off_rounded, color: cAmber, size: 18),
+                  const SizedBox(width: 9),
+                  const Expanded(
+                    child: Text(
+                        'تعذّر تحميل الخريطة — الأماكن والتفاصيل تعمل كالمعتاد',
+                        style: TextStyle(
+                            fontSize: 12, color: cAmber, height: 1.5)),
+                  ),
+                  GestureDetector(
+                    onTap: () => setState(() => _tilesFailed = false),
+                    behavior: HitTestBehavior.opaque,
+                    child: const Icon(Icons.close, color: cAmber, size: 16),
+                  ),
+                ]),
+              ),
+            ),
 
           if (loading)
             const Positioned(
