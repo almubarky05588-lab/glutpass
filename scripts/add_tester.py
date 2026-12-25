@@ -40,7 +40,7 @@ PLAN = [
 JWT = jwt.encode(
     {
         "iss": os.environ["ASC_ISSUER_ID"],
-        "exp": int(time.time()) + 1800,
+        "exp": int(time.time()) + 1200,
         "aud": "appstoreconnect-v1",
     },
     os.environ["ASC_KEY_P8"],
@@ -60,7 +60,10 @@ def call(method, path, body=None):
             raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        return {"__error": e.code, "__body": e.read().decode(errors="replace")[:200]}
+        body = e.read().decode(errors="replace")[:200]
+        if method == "GET":
+            print(f"  ✗ GET {path} → {e.code}: {body}")
+        return {"__error": e.code, "__body": body}
 
 
 existing = {}
