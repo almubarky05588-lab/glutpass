@@ -18,15 +18,8 @@ API = "https://api.appstoreconnect.apple.com/v1"
 EMAIL = "napil_ksa1@hotmail.com"
 FIRST, LAST = "Nabeel", "Almubarky"
 
-# التطبيقات المعنية فقط
-KEYS = [
-    "com.glutpass.glutpass",
-    "sa.almubarky.saed",
-    "sa.almubarky.albayan",
-    "sa.almubarky.bronz",
-    "fenaa", "فناء",
-    "wassl", "وصل",
-]
+# كل التطبيقات
+KEYS = None
 
 JWT = jwt.encode(
     {
@@ -64,7 +57,7 @@ print(f"تسجيل مختبر قائم لـ {EMAIL}: {tid or 'لا يوجد'}\n"
 apps = call("GET", "/apps?limit=200").get("data", [])
 for app in apps:
     hay = f"{app['attributes']['name']} {app['attributes']['bundleId']}".lower()
-    if not any(k.lower() in hay for k in KEYS):
+    if KEYS is not None and not any(k.lower() in hay for k in KEYS):
         continue
     name = app["attributes"]["name"]
 
