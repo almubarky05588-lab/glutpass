@@ -1,8 +1,6 @@
-"""إزالة أشخاص محدّدين بالاسم من حساب App Store Connect.
+"""إضافة مختبرين لمجموعات اختبار تطبيقات محدّدة. إضافة فقط — لا حذف إطلاقاً.
 
-قاعدة السلامة: لا يُحذف أي سجل إلا إذا طابق بريده — حرفياً، بعد
-توحيد حالة الأحرف — أحد الإيميلات في القائمة الثابتة أدناه.
-فلاتر الخادم لا يُعتمد عليها إطلاقاً؛ المطابقة تتم محلياً.
+التوزيع مأخوذ حرفياً من تعليمات المالك. التطبيقات غير المذكورة لا تُمس.
 """
 import os
 import sys
@@ -16,22 +14,33 @@ try:
 except ImportError:
     sys.exit("PyJWT غير مثبّت")
 
-# ——— القائمة الثابتة: لا يُحذف أي بريد خارجها ———
-TARGETS = {
-    "wauood2@gmail.com",
-    "a.sahar6@icloud.com",
-    "amshehri1998@hotmail.com",
-    "ala_albal_11@hotmail.com",
-    "makkah055@hotmail.com",
-    "mansour_999@icloud.com",
+API = "https://api.appstoreconnect.apple.com/v1"
+
+NAMES = {
+    "themail085@gmail.com": ("Ziad", "Alotaibi"),
+    "saad.alnokhulan@icloud.com": ("Saad", "Alnokhulan"),
+    "mo7mm3d@hotmail.com": ("Mohammed", "Alsanea"),
+    "asmsabd@icloud.com": ("Arjoozat", "Almatar"),
+    "mariamraiin@gmail.com": ("Mariam", "Raiin"),
+    "almubarky05588@gmail.com": ("Nabeel", "Almubarky"),
 }
 
-API = "https://api.appstoreconnect.apple.com/v1"
+OWNER = "almubarky05588@gmail.com"  # يُضاف لكل تطبيق مذكور أدناه
+
+# (كلمات تدل على التطبيق، مختبروه) — التطبيقات خارج هذه القائمة لا تُمس
+PLAN = [
+    (("com.glutpass.glutpass", "glutpass"), ["themail085@gmail.com"]),
+    (("sa.almubarky.saed", "ساعد"), ["saad.alnokhulan@icloud.com"]),
+    (("fenaa", "فناء"), ["mo7mm3d@hotmail.com"]),
+    (("sa.almubarky.albayan", "البيان"), ["asmsabd@icloud.com"]),
+    (("wassl", "وصل"), ["mariamraiin@gmail.com"]),
+    (("sa.almubarky.bronz", "برونز"), ["mariamraiin@gmail.com"]),
+]
 
 JWT = jwt.encode(
     {
         "iss": os.environ["ASC_ISSUER_ID"],
-        "exp": int(time.time()) + 1200,
+        "exp": int(time.time()) + 1800,
         "aud": "appstoreconnect-v1",
     },
     os.environ["ASC_KEY_P8"],
@@ -40,51 +49,83 @@ JWT = jwt.encode(
 )
 
 
-def req(method, path):
-    url = f"{API}{path}"
-    r = urllib.request.Request(url, method=method)
+def call(method, path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    r = urllib.request.Request(f"{API}{path}", data=data, method=method)
     r.add_header("Authorization", f"Bearer {JWT}")
+    if data:
+        r.add_header("Content-Type", "application/json")
     try:
         with urllib.request.urlopen(r) as resp:
             raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        print(f"    ✗ {method} {path} → {e.code}: {e.read().decode(errors='replace')[:200]}")
-        return None
+        return {"__error": e.code, "__body": e.read().decode(errors="replace")[:200]}
 
 
-def wanted(email):
-    """الحارس الوحيد للحذف."""
-    return bool(email) and email.strip().lower() in TARGETS
+existing = {}
+for t in call("GET", "/betaTesters?limit=200").get("data", []):
+    em = (t["attributes"].get("email") or "").lower()
+    if em:
+        existing[em] = t["id"]
+print(f"مختبرون قائمون: {len(existing)}\n")
 
 
-def sweep(collection, label, email_of):
-    rows = (req("GET", f"/{collection}?limit=200") or {}).get("data", [])
-    hits = [r for r in rows if wanted(email_of(r))]
-    print(f"\n{label}: {len(rows)} سجل، منها {len(hits)} مطابق للقائمة")
-    for r in hits:
-        em = email_of(r)
-        print(f"  → حذف {em}  ({r['id']})")
-        if req("DELETE", f"/{collection}/{r['id']}") is not None:
-            print("     تم")
-    skipped = {email_of(r).lower() for r in rows if email_of(r)} - TARGETS
-    print(f"  (سُلّم {len(skipped)} سجل غير مطابق)")
-    return [email_of(r).lower() for r in hits]
+def attach(email, gid):
+    em = email.lower()
+    first, last = NAMES.get(em, ("Tester", "GP"))
+    if em in existing:
+        res = call("POST", f"/betaGroups/{gid}/relationships/betaTesters",
+                   {"data": [{"type": "betaTesters", "id": existing[em]}]})
+    else:
+        res = call("POST", "/betaTesters", {"data": {
+            "type": "betaTesters",
+            "attributes": {"email": email, "firstName": first, "lastName": last},
+            "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}},
+        }})
+        if "data" in res:
+            existing[em] = res["data"]["id"]
+    if "__error" in res:
+        return f"✗{res['__error']} {res['__body'][:90]}"
+    return "✓ أُضيف"
 
 
-print("القائمة المطلوب حذفها:")
-for t in sorted(TARGETS):
-    print(f"  · {t}")
+apps = call("GET", "/apps?limit=200").get("data", [])
+print(f"إجمالي التطبيقات في الحساب: {len(apps)} — سيُمس منها المذكور فقط\n")
 
-done = set()
-done |= set(sweep("betaTesters", "المختبرون", lambda r: r["attributes"].get("email")))
-done |= set(sweep("userInvitations", "الدعوات المعلّقة", lambda r: r["attributes"].get("email")))
-done |= set(sweep("users", "أعضاء الفريق", lambda r: r["attributes"].get("username")))
+matched = set()
+for app in apps:
+    name = app["attributes"]["name"]
+    hay = f"{name} {app['attributes']['bundleId']}".lower()
 
-missing = {t for t in TARGETS} - done
-print("\n" + "=" * 50)
-if missing:
-    print("لم يُعثر على (ربما محذوف أصلاً):")
-    for m in sorted(missing):
-        print(f"  · {m}")
-print("انتهى — لم يُمس أي بريد خارج القائمة")
+    emails = None
+    for keys, who in PLAN:
+        if any(k.lower() in hay for k in keys):
+            emails = list(who)
+            break
+    if emails is None:
+        continue  # تطبيق غير مذكور — لا يُمس
+
+    matched.add(name)
+    if OWNER not in emails:
+        emails.append(OWNER)
+
+    groups = call("GET", f"/apps/{app['id']}/betaGroups?limit=200").get("data", [])
+    internal = [g for g in groups if g["attributes"].get("isInternalGroup")]
+    target = internal or groups
+    if not target:
+        print(f"■ {name}: لا توجد مجموعة اختبار — تخطّي")
+        continue
+    g = target[0]
+    members = call("GET", f"/betaGroups/{g['id']}/betaTesters?limit=200").get("data", [])
+    have = {(m["attributes"].get("email") or "").lower() for m in members}
+
+    print(f"■ {name} → [{g['attributes']['name']}]")
+    for e in emails:
+        status = "موجود مسبقاً" if e.lower() in have else attach(e, g["id"])
+        print(f"    {e}: {status}")
+
+print(f"\nالتطبيقات التي طُبّق عليها: {len(matched)}")
+for m in sorted(matched):
+    print(f"  · {m}")
+print("\nانتهى — إضافة فقط، لم يُحذف أي شيء")
