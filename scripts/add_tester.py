@@ -1,4 +1,7 @@
-"""فحص قراءة فقط: الدعوات المعلّقة وأعضاء الفريق. لا حذف ولا إضافة."""
+"""إرجاع تسجيل المختبر لبريد واحد في مجموعات التطبيقات المذكورة.
+
+إضافة فقط — لا حذف. البريد واحد ومثبّت.
+"""
 import os
 import sys
 import time
@@ -12,6 +15,18 @@ except ImportError:
     sys.exit("PyJWT غير مثبّت")
 
 API = "https://api.appstoreconnect.apple.com/v1"
+EMAIL = "napil_ksa1@hotmail.com"
+FIRST, LAST = "Nabeel", "Almubarky"
+
+# التطبيقات المعنية فقط
+KEYS = [
+    "com.glutpass.glutpass",
+    "sa.almubarky.saed",
+    "sa.almubarky.albayan",
+    "sa.almubarky.bronz",
+    "fenaa", "فناء",
+    "wassl", "وصل",
+]
 
 JWT = jwt.encode(
     {
@@ -25,41 +40,61 @@ JWT = jwt.encode(
 )
 
 
-def get(path):
-    r = urllib.request.Request(f"{API}{path}", method="GET")
+def call(method, path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    r = urllib.request.Request(f"{API}{path}", data=data, method=method)
     r.add_header("Authorization", f"Bearer {JWT}")
+    if data:
+        r.add_header("Content-Type", "application/json")
     try:
         with urllib.request.urlopen(r) as resp:
             raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        print(f"  ✗ GET {path} → {e.code}: {e.read().decode(errors='replace')[:160]}")
-        return {"data": []}
+        return {"__error": e.code, "__body": e.read().decode(errors="replace")[:180]}
 
 
-print("=== الدعوات المعلّقة ===")
-invs = get("/userInvitations?limit=200&include=visibleApps")
-apps_by_id = {a["id"]: a["attributes"]["name"]
-              for a in invs.get("included", []) if a["type"] == "apps"}
-rows = invs.get("data", [])
-for i in rows:
-    a = i["attributes"]
-    vis = "كل التطبيقات" if a.get("allAppsVisible") else None
-    if not vis:
-        ids = [d["id"] for d in
-               i.get("relationships", {}).get("visibleApps", {}).get("data", []) or []]
-        names = [apps_by_id.get(x, x) for x in ids]
-        vis = ", ".join(names) if names else "لا شيء محدّد"
-    print(f"  {a['email']}")
-    print(f"      الاسم: {a.get('firstName','')} {a.get('lastName','')}")
-    print(f"      الدور: {','.join(a.get('roles') or [])}")
-    print(f"      التطبيقات: {vis}")
-print(f"  المجموع: {len(rows)}\n")
+# هل له تسجيل مختبر قائم؟ (فلترة محلية)
+tid = None
+for t in call("GET", "/betaTesters?limit=200").get("data", []):
+    if (t["attributes"].get("email") or "").lower() == EMAIL.lower():
+        tid = t["id"]
+print(f"تسجيل مختبر قائم لـ {EMAIL}: {tid or 'لا يوجد'}\n")
 
-print("=== أعضاء الفريق ===")
-users = get("/users?limit=200").get("data", [])
-for u in users:
-    a = u["attributes"]
-    print(f"  {a['username']} — {a.get('firstName','')} {a.get('lastName','')}"
-          f" — {','.join(a.get('roles') or [])}")
-print(f"  المجموع: {len(users)}")
+apps = call("GET", "/apps?limit=200").get("data", [])
+for app in apps:
+    hay = f"{app['attributes']['name']} {app['attributes']['bundleId']}".lower()
+    if not any(k.lower() in hay for k in KEYS):
+        continue
+    name = app["attributes"]["name"]
+
+    groups = call("GET", f"/apps/{app['id']}/betaGroups?limit=200").get("data", [])
+    internal = [g for g in groups if g["attributes"].get("isInternalGroup")]
+    target = internal or groups
+    if not target:
+        print(f"■ {name}: لا توجد مجموعة")
+        continue
+    g = target[0]
+    gid = g["id"]
+
+    members = call("GET", f"/betaGroups/{gid}/betaTesters?limit=200").get("data", [])
+    if any((m["attributes"].get("email") or "").lower() == EMAIL.lower() for m in members):
+        print(f"■ {name} → [{g['attributes']['name']}] موجود مسبقاً")
+        continue
+
+    if tid:
+        res = call("POST", f"/betaGroups/{gid}/relationships/betaTesters",
+                   {"data": [{"type": "betaTesters", "id": tid}]})
+    else:
+        res = call("POST", "/betaTesters", {"data": {
+            "type": "betaTesters",
+            "attributes": {"email": EMAIL, "firstName": FIRST, "lastName": LAST},
+            "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}},
+        }})
+        if "data" in res:
+            tid = res["data"]["id"]
+
+    mark = f"✗{res['__error']} {res['__body'][:80]}" if "__error" in res else "✓ أُضيف"
+    print(f"■ {name} → [{g['attributes']['name']}] {mark}")
+
+print("\nانتهى — إضافة فقط")
