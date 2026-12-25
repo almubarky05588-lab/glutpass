@@ -1,6 +1,7 @@
-"""إضافة مختبرين لمجموعات اختبار تطبيقات محدّدة. إضافة فقط — لا حذف إطلاقاً.
+"""إلغاء دعوتين معلّقتين وإعادة إرسالهما بدور App Manager.
 
-التوزيع مأخوذ حرفياً من تعليمات المالك. التطبيقات غير المذكورة لا تُمس.
+قاعدة السلامة: لا يُلغى إلا ما طابق بريده — حرفياً — أحد الإيميلين أدناه.
+الفلترة محلية؛ فلاتر الخادم لا يُعتمد عليها.
 """
 import os
 import sys
@@ -16,26 +17,12 @@ except ImportError:
 
 API = "https://api.appstoreconnect.apple.com/v1"
 
-NAMES = {
-    "themail085@gmail.com": ("Ziad", "Alotaibi"),
-    "saad.alnokhulan@icloud.com": ("Saad", "Alnokhulan"),
-    "mo7mm3d@hotmail.com": ("Mohammed", "Alsanea"),
-    "asmsabd@icloud.com": ("Arjoozat", "Almatar"),
-    "mariamraiin@gmail.com": ("Mariam", "Raiin"),
-    "almubarky05588@gmail.com": ("Nabeel", "Almubarky"),
+# البريد → (الاسم الأول، الأخير، كل التطبيقات؟، كلمات تطبيقاته إن لم تكن كلها)
+PEOPLE = {
+    "almubarky05588@gmail.com": ("Nabeel", "Almubarky", True, []),
+    "mariamraiin@gmail.com": ("Mariam", "Raiin", False, ["wassl", "وصل", "bronz", "برونز"]),
 }
-
-OWNER = "almubarky05588@gmail.com"  # يُضاف لكل تطبيق مذكور أدناه
-
-# (كلمات تدل على التطبيق، مختبروه) — التطبيقات خارج هذه القائمة لا تُمس
-PLAN = [
-    (("com.glutpass.glutpass", "glutpass"), ["themail085@gmail.com"]),
-    (("sa.almubarky.saed", "ساعد"), ["saad.alnokhulan@icloud.com"]),
-    (("fenaa", "فناء"), ["mo7mm3d@hotmail.com"]),
-    (("sa.almubarky.albayan", "البيان"), ["asmsabd@icloud.com"]),
-    (("wassl", "وصل"), ["mariamraiin@gmail.com"]),
-    (("sa.almubarky.bronz", "برونز"), ["mariamraiin@gmail.com"]),
-]
+ROLE = "APP_MANAGER"
 
 JWT = jwt.encode(
     {
@@ -60,75 +47,65 @@ def call(method, path, body=None):
             raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        body = e.read().decode(errors="replace")[:200]
-        if method == "GET":
-            print(f"  ✗ GET {path} → {e.code}: {body}")
-        return {"__error": e.code, "__body": body}
+        body_txt = e.read().decode(errors="replace")[:220]
+        print(f"    ✗ {method} {path} → {e.code}: {body_txt}")
+        return None
 
 
-existing = {}
-for t in call("GET", "/betaTesters?limit=200").get("data", []):
-    em = (t["attributes"].get("email") or "").lower()
-    if em:
-        existing[em] = t["id"]
-print(f"مختبرون قائمون: {len(existing)}\n")
-
-
-def attach(email, gid):
-    em = email.lower()
-    first, last = NAMES.get(em, ("Tester", "GP"))
-    if em in existing:
-        res = call("POST", f"/betaGroups/{gid}/relationships/betaTesters",
-                   {"data": [{"type": "betaTesters", "id": existing[em]}]})
+# ١ — إلغاء الدعوات المطابقة فقط
+invites = (call("GET", "/userInvitations?limit=200") or {}).get("data", [])
+print(f"الدعوات المعلّقة في الحساب: {len(invites)}")
+for inv in invites:
+    em = (inv["attributes"].get("email") or "").lower()
+    if em in PEOPLE:
+        print(f"  → إلغاء دعوة {em} ({inv['attributes'].get('roles')})")
+        if call("DELETE", f"/userInvitations/{inv['id']}") is not None:
+            print("     أُلغيت")
     else:
-        res = call("POST", "/betaTesters", {"data": {
-            "type": "betaTesters",
-            "attributes": {"email": email, "firstName": first, "lastName": last},
-            "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}},
-        }})
-        if "data" in res:
-            existing[em] = res["data"]["id"]
-    if "__error" in res:
-        return f"✗{res['__error']} {res['__body'][:90]}"
-    return "✓ أُضيف"
+        print(f"  (تُركت {em})")
+
+# ٢ — التطبيقات، لمن يحتاج رؤية محدودة
+apps = (call("GET", "/apps?limit=200") or {}).get("data", [])
 
 
-apps = call("GET", "/apps?limit=200").get("data", [])
-print(f"إجمالي التطبيقات في الحساب: {len(apps)} — سيُمس منها المذكور فقط\n")
-
-matched = set()
-for app in apps:
-    name = app["attributes"]["name"]
-    hay = f"{name} {app['attributes']['bundleId']}".lower()
-
-    emails = None
-    for keys, who in PLAN:
+def pick(keys):
+    out = []
+    for a in apps:
+        hay = f"{a['attributes']['name']} {a['attributes']['bundleId']}".lower()
         if any(k.lower() in hay for k in keys):
-            emails = list(who)
-            break
-    if emails is None:
-        continue  # تطبيق غير مذكور — لا يُمس
+            out.append(a)
+    return out
 
-    matched.add(name)
-    if OWNER not in emails:
-        emails.append(OWNER)
 
-    groups = call("GET", f"/apps/{app['id']}/betaGroups?limit=200").get("data", [])
-    internal = [g for g in groups if g["attributes"].get("isInternalGroup")]
-    target = internal or groups
-    if not target:
-        print(f"■ {name}: لا توجد مجموعة اختبار — تخطّي")
-        continue
-    g = target[0]
-    members = call("GET", f"/betaGroups/{g['id']}/betaTesters?limit=200").get("data", [])
-    have = {(m["attributes"].get("email") or "").lower() for m in members}
+# ٣ — إرسال الدعوات الجديدة
+print("\nالدعوات الجديدة:")
+for email, (first, last, all_apps, keys) in PEOPLE.items():
+    attrs = {
+        "email": email,
+        "firstName": first,
+        "lastName": last,
+        "roles": [ROLE],
+        "allAppsVisible": all_apps,
+        "provisioningAllowed": True,
+    }
+    body = {"data": {"type": "userInvitations", "attributes": attrs}}
 
-    print(f"■ {name} → [{g['attributes']['name']}]")
-    for e in emails:
-        status = "موجود مسبقاً" if e.lower() in have else attach(e, g["id"])
-        print(f"    {e}: {status}")
+    if not all_apps:
+        chosen = pick(keys)
+        if not chosen:
+            print(f"  ✗ {email}: ما لقيت تطبيقاته — تخطّي")
+            continue
+        print(f"  {email} → " + ", ".join(a["attributes"]["name"] for a in chosen))
+        body["data"]["relationships"] = {
+            "visibleApps": {
+                "data": [{"type": "apps", "id": a["id"]} for a in chosen]
+            }
+        }
+    else:
+        print(f"  {email} → كل التطبيقات ({len(apps)})")
 
-print(f"\nالتطبيقات التي طُبّق عليها: {len(matched)}")
-for m in sorted(matched):
-    print(f"  · {m}")
-print("\nانتهى — إضافة فقط، لم يُحذف أي شيء")
+    if call("POST", "/userInvitations", body) is not None:
+        print(f"     ✓ أُرسلت الدعوة بدور {ROLE}")
+
+print("\nانتهى. على كل واحد يفتح بريده ويقبل الدعوة،")
+print("وبعدها التطبيقات تظهر له في TestFlight تلقائياً.")
