@@ -1,7 +1,6 @@
-"""جرد قراءة فقط لحالة الاختبار في App Store Connect.
+"""جرد قراءة فقط: التطبيقات ومجموعات الاختبار ومن بقي فيها.
 
 لا يحذف ولا يضيف ولا يعدّل أي شيء — طلبات GET فقط.
-الغرض: معرفة من بقي من المختبرين وأعضاء الفريق بعد الحذف الخاطئ.
 """
 import os
 import sys
@@ -43,53 +42,31 @@ def get(path):
         return {"data": []}
 
 
-print("=" * 60)
-print("أعضاء الفريق (Users and Access)")
-print("=" * 60)
-users = get("/users?limit=200")["data"]
-for u in users:
-    a = u["attributes"]
-    roles = ",".join(a.get("roles") or [])
-    name = f"{a.get('firstName','')} {a.get('lastName','')}".strip()
-    print(f"  {a['username']}  —  {name}  —  {roles}")
-print(f"\nالمجموع: {len(users)} عضو\n")
-
-print("=" * 60)
-print("دعوات عضوية معلّقة")
-print("=" * 60)
-invites = get("/userInvitations?limit=200")["data"]
-for i in invites:
-    a = i["attributes"]
-    print(f"  {a['email']}  —  {','.join(a.get('roles') or [])}")
-print(f"\nالمجموع: {len(invites)} دعوة\n")
-
-print("=" * 60)
-print("كل المختبرين الباقين في الحساب")
-print("=" * 60)
-testers = get("/betaTesters?limit=200")["data"]
-for t in testers:
-    a = t["attributes"]
-    name = f"{a.get('firstName','')} {a.get('lastName','')}".strip()
-    print(f"  {a.get('email')}  —  {name}  —  {a.get('inviteType')}")
-print(f"\nالمجموع: {len(testers)} مختبر\n")
-
-print("=" * 60)
-print("التطبيقات ومجموعات الاختبار")
-print("=" * 60)
 apps = get("/apps?limit=200")["data"]
+print(f"عدد التطبيقات: {len(apps)}\n")
+
 for app in apps:
-    print(f"\n■ {app['attributes']['name']}  ({app['attributes']['bundleId']})")
+    a = app["attributes"]
+    print(f"■ {a['name']}  [{a['bundleId']}]")
     groups = get(f"/apps/{app['id']}/betaGroups?limit=200")["data"]
     if not groups:
-        print("    (لا توجد مجموعات)")
+        print("    (لا توجد مجموعات اختبار)")
     for g in groups:
         ga = g["attributes"]
         kind = "داخلية" if ga.get("isInternalGroup") else "خارجية"
+        auto = "تلقائي" if ga.get("hasAccessToAllBuilds") else "يدوي"
         members = get(f"/betaGroups/{g['id']}/betaTesters?limit=200")["data"]
-        print(f"    • {ga['name']} ({kind}) — {len(members)} مختبر")
-        for m in members:
-            print(f"        {m['attributes'].get('email')}")
+        emails = [m["attributes"].get("email") or "?" for m in members]
+        print(f"    • {ga['name']} | {kind} | توزيع {auto} | {len(members)}: "
+              + (", ".join(emails) if emails else "فاضية"))
+    builds = get(f"/builds?filter[app]={app['id']}&sort=-version&limit=1")["data"]
+    if builds:
+        b = builds[0]["attributes"]
+        print(f"    آخر نسخة: {b['version']} — {b.get('processingState')}"
+              f" — تنتهي: {b.get('expirationDate','?')[:10]}"
+              f" — منتهية: {b.get('expired')}")
+    else:
+        print("    لا توجد نسخ")
+    print()
 
-print("\n" + "=" * 60)
 print("انتهى الجرد — لم يُحذف ولم يُضف أي شيء")
-print("=" * 60)
