@@ -75,17 +75,16 @@ for app in apps:
         print(f"■ {name} → [{g['attributes']['name']}] موجود مسبقاً")
         continue
 
-    if tid:
+    # المسار الوحيد الذي يعمل في هذا الحساب: إنشاء تسجيل بالبريد مع المجموعة
+    res = call("POST", "/betaTesters", {"data": {
+        "type": "betaTesters",
+        "attributes": {"email": EMAIL, "firstName": FIRST, "lastName": LAST},
+        "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}},
+    }})
+    if "__error" in res:
+        # احتياطي: ربط التسجيل القائم بالمجموعة
         res = call("POST", f"/betaGroups/{gid}/relationships/betaTesters",
-                   {"data": [{"type": "betaTesters", "id": tid}]})
-    else:
-        res = call("POST", "/betaTesters", {"data": {
-            "type": "betaTesters",
-            "attributes": {"email": EMAIL, "firstName": FIRST, "lastName": LAST},
-            "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}},
-        }})
-        if "data" in res:
-            tid = res["data"]["id"]
+                   {"data": [{"type": "betaTesters", "id": tid}]}) if tid else res
 
     mark = f"✗{res['__error']} {res['__body'][:80]}" if "__error" in res else "✓ أُضيف"
     print(f"■ {name} → [{g['attributes']['name']}] {mark}")
