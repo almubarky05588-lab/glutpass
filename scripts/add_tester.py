@@ -1,6 +1,8 @@
-"""جرد قراءة فقط: التطبيقات ومجموعات الاختبار ومن بقي فيها.
+"""إزالة أشخاص محدّدين بالاسم من حساب App Store Connect.
 
-لا يحذف ولا يضيف ولا يعدّل أي شيء — طلبات GET فقط.
+قاعدة السلامة: لا يُحذف أي سجل إلا إذا طابق بريده — حرفياً، بعد
+توحيد حالة الأحرف — أحد الإيميلات في القائمة الثابتة أدناه.
+فلاتر الخادم لا يُعتمد عليها إطلاقاً؛ المطابقة تتم محلياً.
 """
 import os
 import sys
@@ -13,6 +15,16 @@ try:
     import jwt  # PyJWT
 except ImportError:
     sys.exit("PyJWT غير مثبّت")
+
+# ——— القائمة الثابتة: لا يُحذف أي بريد خارجها ———
+TARGETS = {
+    "wauood2@gmail.com",
+    "a.sahar6@icloud.com",
+    "amshehri1998@hotmail.com",
+    "ala_albal_11@hotmail.com",
+    "makkah055@hotmail.com",
+    "mansour_999@icloud.com",
+}
 
 API = "https://api.appstoreconnect.apple.com/v1"
 
@@ -28,45 +40,51 @@ JWT = jwt.encode(
 )
 
 
-def get(path):
-    """GET فقط. لا توجد في هذا الملف أي طريقة أخرى."""
-    url = path if path.startswith("http") else f"{API}{path}"
-    req = urllib.request.Request(url, method="GET")
-    req.add_header("Authorization", f"Bearer {JWT}")
+def req(method, path):
+    url = f"{API}{path}"
+    r = urllib.request.Request(url, method=method)
+    r.add_header("Authorization", f"Bearer {JWT}")
     try:
-        with urllib.request.urlopen(req) as r:
-            raw = r.read()
+        with urllib.request.urlopen(r) as resp:
+            raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        print(f"  ✗ {url.split('/v1')[-1]} → {e.code}")
-        return {"data": []}
+        print(f"    ✗ {method} {path} → {e.code}: {e.read().decode(errors='replace')[:200]}")
+        return None
 
 
-apps = get("/apps?limit=200")["data"]
-print(f"عدد التطبيقات: {len(apps)}\n")
+def wanted(email):
+    """الحارس الوحيد للحذف."""
+    return bool(email) and email.strip().lower() in TARGETS
 
-for app in apps:
-    a = app["attributes"]
-    print(f"■ {a['name']}  [{a['bundleId']}]")
-    groups = get(f"/apps/{app['id']}/betaGroups?limit=200")["data"]
-    if not groups:
-        print("    (لا توجد مجموعات اختبار)")
-    for g in groups:
-        ga = g["attributes"]
-        kind = "داخلية" if ga.get("isInternalGroup") else "خارجية"
-        auto = "تلقائي" if ga.get("hasAccessToAllBuilds") else "يدوي"
-        members = get(f"/betaGroups/{g['id']}/betaTesters?limit=200")["data"]
-        emails = [m["attributes"].get("email") or "?" for m in members]
-        print(f"    • {ga['name']} | {kind} | توزيع {auto} | {len(members)}: "
-              + (", ".join(emails) if emails else "فاضية"))
-    builds = get(f"/builds?filter[app]={app['id']}&sort=-version&limit=1")["data"]
-    if builds:
-        b = builds[0]["attributes"]
-        print(f"    آخر نسخة: {b['version']} — {b.get('processingState')}"
-              f" — تنتهي: {b.get('expirationDate','?')[:10]}"
-              f" — منتهية: {b.get('expired')}")
-    else:
-        print("    لا توجد نسخ")
-    print()
 
-print("انتهى الجرد — لم يُحذف ولم يُضف أي شيء")
+def sweep(collection, label, email_of):
+    rows = (req("GET", f"/{collection}?limit=200") or {}).get("data", [])
+    hits = [r for r in rows if wanted(email_of(r))]
+    print(f"\n{label}: {len(rows)} سجل، منها {len(hits)} مطابق للقائمة")
+    for r in hits:
+        em = email_of(r)
+        print(f"  → حذف {em}  ({r['id']})")
+        if req("DELETE", f"/{collection}/{r['id']}") is not None:
+            print("     تم")
+    skipped = {email_of(r).lower() for r in rows if email_of(r)} - TARGETS
+    print(f"  (سُلّم {len(skipped)} سجل غير مطابق)")
+    return [email_of(r).lower() for r in hits]
+
+
+print("القائمة المطلوب حذفها:")
+for t in sorted(TARGETS):
+    print(f"  · {t}")
+
+done = set()
+done |= set(sweep("betaTesters", "المختبرون", lambda r: r["attributes"].get("email")))
+done |= set(sweep("userInvitations", "الدعوات المعلّقة", lambda r: r["attributes"].get("email")))
+done |= set(sweep("users", "أعضاء الفريق", lambda r: r["attributes"].get("username")))
+
+missing = {t for t in TARGETS} - done
+print("\n" + "=" * 50)
+if missing:
+    print("لم يُعثر على (ربما محذوف أصلاً):")
+    for m in sorted(missing):
+        print(f"  · {m}")
+print("انتهى — لم يُمس أي بريد خارج القائمة")
