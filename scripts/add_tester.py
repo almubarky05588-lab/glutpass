@@ -1,8 +1,4 @@
-"""إلغاء دعوتين معلّقتين وإعادة إرسالهما بدور App Manager.
-
-قاعدة السلامة: لا يُلغى إلا ما طابق بريده — حرفياً — أحد الإيميلين أدناه.
-الفلترة محلية؛ فلاتر الخادم لا يُعتمد عليها.
-"""
+"""فحص قراءة فقط: الدعوات المعلّقة وأعضاء الفريق. لا حذف ولا إضافة."""
 import os
 import sys
 import time
@@ -17,13 +13,6 @@ except ImportError:
 
 API = "https://api.appstoreconnect.apple.com/v1"
 
-# البريد → (الاسم الأول، الأخير، كل التطبيقات؟، كلمات تطبيقاته إن لم تكن كلها)
-PEOPLE = {
-    "almubarky05588@gmail.com": ("Nabeel", "Almubarky", True, []),
-    "mariamraiin@gmail.com": ("Mariam", "Raiin", False, ["wassl", "وصل", "bronz", "برونز"]),
-}
-ROLE = "APP_MANAGER"
-
 JWT = jwt.encode(
     {
         "iss": os.environ["ASC_ISSUER_ID"],
@@ -36,76 +25,41 @@ JWT = jwt.encode(
 )
 
 
-def call(method, path, body=None):
-    data = json.dumps(body).encode() if body is not None else None
-    r = urllib.request.Request(f"{API}{path}", data=data, method=method)
+def get(path):
+    r = urllib.request.Request(f"{API}{path}", method="GET")
     r.add_header("Authorization", f"Bearer {JWT}")
-    if data:
-        r.add_header("Content-Type", "application/json")
     try:
         with urllib.request.urlopen(r) as resp:
             raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        body_txt = e.read().decode(errors="replace")[:220]
-        print(f"    ✗ {method} {path} → {e.code}: {body_txt}")
-        return None
+        print(f"  ✗ GET {path} → {e.code}: {e.read().decode(errors='replace')[:160]}")
+        return {"data": []}
 
 
-# ١ — إلغاء الدعوات المطابقة فقط
-invites = (call("GET", "/userInvitations?limit=200") or {}).get("data", [])
-print(f"الدعوات المعلّقة في الحساب: {len(invites)}")
-for inv in invites:
-    em = (inv["attributes"].get("email") or "").lower()
-    if em in PEOPLE:
-        print(f"  → إلغاء دعوة {em} ({inv['attributes'].get('roles')})")
-        if call("DELETE", f"/userInvitations/{inv['id']}") is not None:
-            print("     أُلغيت")
-    else:
-        print(f"  (تُركت {em})")
+print("=== الدعوات المعلّقة ===")
+invs = get("/userInvitations?limit=200&include=visibleApps")
+apps_by_id = {a["id"]: a["attributes"]["name"]
+              for a in invs.get("included", []) if a["type"] == "apps"}
+rows = invs.get("data", [])
+for i in rows:
+    a = i["attributes"]
+    vis = "كل التطبيقات" if a.get("allAppsVisible") else None
+    if not vis:
+        ids = [d["id"] for d in
+               i.get("relationships", {}).get("visibleApps", {}).get("data", []) or []]
+        names = [apps_by_id.get(x, x) for x in ids]
+        vis = ", ".join(names) if names else "لا شيء محدّد"
+    print(f"  {a['email']}")
+    print(f"      الاسم: {a.get('firstName','')} {a.get('lastName','')}")
+    print(f"      الدور: {','.join(a.get('roles') or [])}")
+    print(f"      التطبيقات: {vis}")
+print(f"  المجموع: {len(rows)}\n")
 
-# ٢ — التطبيقات، لمن يحتاج رؤية محدودة
-apps = (call("GET", "/apps?limit=200") or {}).get("data", [])
-
-
-def pick(keys):
-    out = []
-    for a in apps:
-        hay = f"{a['attributes']['name']} {a['attributes']['bundleId']}".lower()
-        if any(k.lower() in hay for k in keys):
-            out.append(a)
-    return out
-
-
-# ٣ — إرسال الدعوات الجديدة
-print("\nالدعوات الجديدة:")
-for email, (first, last, all_apps, keys) in PEOPLE.items():
-    attrs = {
-        "email": email,
-        "firstName": first,
-        "lastName": last,
-        "roles": [ROLE],
-        "allAppsVisible": all_apps,
-        "provisioningAllowed": True,
-    }
-    body = {"data": {"type": "userInvitations", "attributes": attrs}}
-
-    if not all_apps:
-        chosen = pick(keys)
-        if not chosen:
-            print(f"  ✗ {email}: ما لقيت تطبيقاته — تخطّي")
-            continue
-        print(f"  {email} → " + ", ".join(a["attributes"]["name"] for a in chosen))
-        body["data"]["relationships"] = {
-            "visibleApps": {
-                "data": [{"type": "apps", "id": a["id"]} for a in chosen]
-            }
-        }
-    else:
-        print(f"  {email} → كل التطبيقات ({len(apps)})")
-
-    if call("POST", "/userInvitations", body) is not None:
-        print(f"     ✓ أُرسلت الدعوة بدور {ROLE}")
-
-print("\nانتهى. على كل واحد يفتح بريده ويقبل الدعوة،")
-print("وبعدها التطبيقات تظهر له في TestFlight تلقائياً.")
+print("=== أعضاء الفريق ===")
+users = get("/users?limit=200").get("data", [])
+for u in users:
+    a = u["attributes"]
+    print(f"  {a['username']} — {a.get('firstName','')} {a.get('lastName','')}"
+          f" — {','.join(a.get('roles') or [])}")
+print(f"  المجموع: {len(users)}")
