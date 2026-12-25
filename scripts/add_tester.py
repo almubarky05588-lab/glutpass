@@ -1,7 +1,4 @@
-"""إرجاع تسجيل المختبر لبريد واحد في مجموعات التطبيقات المذكورة.
-
-إضافة فقط — لا حذف. البريد واحد ومثبّت.
-"""
+"""تشخيص قراءة فقط للتطبيقات السبعة: العضوية والنسخ المربوطة بالمجموعة."""
 import os
 import sys
 import time
@@ -16,77 +13,62 @@ except ImportError:
 
 API = "https://api.appstoreconnect.apple.com/v1"
 EMAIL = "napil_ksa1@hotmail.com"
-FIRST, LAST = "Nabeel", "Almubarky"
-
-# كل التطبيقات
-KEYS = None
+KEYS = [
+    "com.glutpass.glutpass",
+    "sa.almubarky.qitaat",
+    "sa.almubarky.bronz",
+    "sa.almubarky.albayan",
+    "fenaa", "فناء",
+    "sa.almubarky.saed",
+    "wassl", "وصل",
+]
 
 JWT = jwt.encode(
-    {
-        "iss": os.environ["ASC_ISSUER_ID"],
-        "exp": int(time.time()) + 1200,
-        "aud": "appstoreconnect-v1",
-    },
-    os.environ["ASC_KEY_P8"],
-    algorithm="ES256",
+    {"iss": os.environ["ASC_ISSUER_ID"], "exp": int(time.time()) + 1200,
+     "aud": "appstoreconnect-v1"},
+    os.environ["ASC_KEY_P8"], algorithm="ES256",
     headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"},
 )
 
 
-def call(method, path, body=None):
-    data = json.dumps(body).encode() if body is not None else None
-    r = urllib.request.Request(f"{API}{path}", data=data, method=method)
+def get(path):
+    r = urllib.request.Request(f"{API}{path}", method="GET")
     r.add_header("Authorization", f"Bearer {JWT}")
-    if data:
-        r.add_header("Content-Type", "application/json")
     try:
         with urllib.request.urlopen(r) as resp:
             raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        return {"__error": e.code, "__body": e.read().decode(errors="replace")[:180]}
+        print(f"    ✗ {e.code}")
+        return {"data": []}
 
 
-# هل له تسجيل مختبر قائم؟ (فلترة محلية)
-tid = None
-for t in call("GET", "/betaTesters?limit=200").get("data", []):
-    if (t["attributes"].get("email") or "").lower() == EMAIL.lower():
-        tid = t["id"]
-print(f"تسجيل مختبر قائم لـ {EMAIL}: {tid or 'لا يوجد'}\n")
-
-apps = call("GET", "/apps?limit=200").get("data", [])
-for app in apps:
-    hay = f"{app['attributes']['name']} {app['attributes']['bundleId']}".lower()
-    if KEYS is not None and not any(k.lower() in hay for k in KEYS):
-        continue
+for app in get("/apps?limit=200").get("data", []):
     name = app["attributes"]["name"]
-
-    groups = call("GET", f"/apps/{app['id']}/betaGroups?limit=200").get("data", [])
-    internal = [g for g in groups if g["attributes"].get("isInternalGroup")]
-    target = internal or groups
-    if not target:
-        print(f"■ {name}: لا توجد مجموعة")
+    hay = f"{name} {app['attributes']['bundleId']}".lower()
+    if not any(k.lower() in hay for k in KEYS):
         continue
-    g = target[0]
-    gid = g["id"]
+    print(f"\n■ {name}")
 
-    members = call("GET", f"/betaGroups/{gid}/betaTesters?limit=200").get("data", [])
-    if any((m["attributes"].get("email") or "").lower() == EMAIL.lower() for m in members):
-        print(f"■ {name} → [{g['attributes']['name']}] موجود مسبقاً")
-        continue
+    for g in get(f"/apps/{app['id']}/betaGroups?limit=200").get("data", []):
+        ga = g["attributes"]
+        if not ga.get("isInternalGroup"):
+            continue
+        members = get(f"/betaGroups/{g['id']}/betaTesters?limit=200").get("data", [])
+        mine = any((m["attributes"].get("email") or "").lower() == EMAIL
+                   for m in members)
+        auto = ga.get("hasAccessToAllBuilds")
+        gb = get(f"/betaGroups/{g['id']}/builds?limit=5&sort=-version").get("data", [])
+        print(f"   [{ga['name']}] أنا فيها: {'نعم' if mine else 'لا'}"
+              f" | توزيع تلقائي: {auto} | نسخ مربوطة: {len(gb)}")
+        for b in gb[:3]:
+            ba = b["attributes"]
+            print(f"      نسخة {ba['version']} — {ba.get('processingState')}"
+                  f" — منتهية: {ba.get('expired')}")
 
-    # المسار الوحيد الذي يعمل في هذا الحساب: إنشاء تسجيل بالبريد مع المجموعة
-    res = call("POST", "/betaTesters", {"data": {
-        "type": "betaTesters",
-        "attributes": {"email": EMAIL, "firstName": FIRST, "lastName": LAST},
-        "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}},
-    }})
-    if "__error" in res:
-        # احتياطي: ربط التسجيل القائم بالمجموعة
-        res = call("POST", f"/betaGroups/{gid}/relationships/betaTesters",
-                   {"data": [{"type": "betaTesters", "id": tid}]}) if tid else res
-
-    mark = f"✗{res['__error']} {res['__body'][:80]}" if "__error" in res else "✓ أُضيف"
-    print(f"■ {name} → [{g['attributes']['name']}] {mark}")
-
-print("\nانتهى — إضافة فقط")
+    builds = get(f"/builds?filter[app]={app['id']}&sort=-version&limit=3").get("data", [])
+    for b in builds:
+        ba = b["attributes"]
+        print(f"   أحدث نسخة للتطبيق: {ba['version']} — {ba.get('processingState')}"
+              f" — منتهية: {ba.get('expired')} — تنتهي {str(ba.get('expirationDate'))[:10]}")
+        break
