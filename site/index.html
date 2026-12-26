@@ -1,429 +1,141 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GlutPass — كُل بثقة، من غير قلق الجلوتين</title>
-<meta name="description" content="أول دليل سعودي للمطاعم والأطباق الخالية من الجلوتين، مبني على تجارب حقيقية وتصويت مجتمع السيلياك.">
-<link rel="stylesheet" href="./mock.css">
-<link rel="icon" type="image/svg+xml" href="./icon.svg">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-
-<style>
-:root{
-  --green:#146C43; --greenD:#0D331F; --greenD2:#14231A; --greenMid:#3D5A48;
-  --greenLt:#E8F3E4; --greenBd:#BFD8C9;
-  --ink:#152018; --grey:#5C6B60; --grey2:#6B7A70; --grey3:#9AA79E;
-  --bd:#B7C2B9; --bg:#F3F6F0; --amber:#B27716; --amberLt:#FDF3E3; --amberBd:#EBD9B8;
-  --mk-logo:url('./icon.svg');
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{font-family:Tajawal,sans-serif;color:var(--ink);background:#fff;line-height:1.75}
-img{display:block;max-width:100%}
-a{text-decoration:none;color:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
-
-/* ───── شريط التنقل ───── */
-nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);
-  backdrop-filter:blur(10px);border-bottom:1px solid #EAEFE9}
-nav .wrap{display:flex;align-items:center;gap:28px;height:76px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
-.brand img{width:34px;height:34px;border-radius:10px}
-nav .links{display:flex;gap:26px;margin-right:auto}
-nav .links a{font-size:15px;color:var(--grey);font-weight:500}
-nav .links a:hover{color:var(--green)}
-.btn{display:inline-block;border-radius:12px;font-weight:700;font-size:15px;
-  padding:13px 26px;transition:.15s}
-.btn-g{background:var(--green);color:#fff}
-.btn-g:hover{background:#115A38}
-.btn-o{background:#fff;color:var(--ink);border:1px solid var(--bd)}
-.btn-o:hover{border-color:var(--green);color:var(--green)}
-
-/* ───── الهيرو ───── */
-.hero{position:relative;overflow:hidden;background:var(--bg);padding:72px 0 88px}
-.hero::before,.hero::after{content:'';position:absolute;border-radius:50%;
-  background:#E2EDDD;z-index:0}
-.hero::before{width:620px;height:620px;top:-180px;right:-170px}
-.hero::after{width:430px;height:430px;bottom:-200px;right:38%}
-.hero .wrap{position:relative;z-index:1;display:grid;
-  grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px;align-items:center}
-.pill{display:inline-flex;align-items:center;gap:7px;background:#fff;
-  border:1px solid var(--greenBd);color:var(--green);border-radius:30px;
-  padding:7px 16px;font-size:13.5px;font-weight:700}
-.pill span{width:17px;height:17px;border-radius:50%;background:var(--green);
-  color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center}
-h1{font-size:52px;font-weight:800;line-height:1.25;margin-top:22px;letter-spacing:-1px}
-.hero p.lead{font-size:17px;color:var(--grey);margin-top:18px;max-width:440px}
-.hero .cta{display:flex;gap:12px;margin-top:30px;flex-wrap:wrap}
-.hero .stat{margin-top:26px;font-size:13.5px;color:var(--grey2)}
-.shot-hero{width:100%;max-width:400px;aspect-ratio:460/903;margin-inline:auto;
-  background-image:url('./img/hero.webp');background-size:contain;
-  background-repeat:no-repeat;background-position:center;
-  filter:drop-shadow(0 26px 50px rgba(13,51,31,.22))}
-
-/* ───── شريط العلامات ───── */
-.marks{border-bottom:1px solid #EAEFE9;padding:34px 0 38px;text-align:center}
-.marks h4{font-size:14px;color:var(--grey3);font-weight:500}
-.marks .row{display:flex;justify-content:space-between;gap:20px;margin-top:22px;
-  flex-wrap:wrap}
-.marks .row b{font-size:19px;color:#C3CCC4;font-weight:700}
-
-/* ───── أقسام عامة ───── */
-section{padding:84px 0}
-.eyebrow{text-align:center;color:var(--green);font-size:14px;font-weight:700}
-h2{font-size:40px;font-weight:800;text-align:center;line-height:1.35;margin-top:6px}
-.sub{text-align:center;color:var(--grey);font-size:16px;margin-top:10px}
-
-/* ───── الأمان ───── */
-.safety{background:var(--bg)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:44px}
-.sc{border-radius:22px;padding:30px 32px;border:1px solid}
-.sc.ok{background:#EDF5EA;border-color:var(--greenBd)}
-.sc.warn{background:var(--amberLt);border-color:var(--amberBd)}
-.sc .ic{width:52px;height:52px;border-radius:16px;background:#fff;
-  display:flex;align-items:center;justify-content:center;font-size:22px;
-  margin-bottom:18px}
-.sc.ok .ic{color:var(--green)} .sc.warn .ic{color:var(--amber)}
-.sc h3{font-size:24px;font-weight:800}
-.sc.ok h3{color:var(--green)} .sc.warn h3{color:var(--amber)}
-.sc p{font-size:15px;color:var(--grey);margin-top:10px}
-.sc .n{margin-top:18px;font-size:13.5px;font-weight:700}
-.sc.ok .n{color:var(--green)} .sc.warn .n{color:var(--amber)}
-
-/* ───── المميزات ───── */
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:46px}
-.fc{background:#fff;border:1px solid #E7ECE6;border-radius:22px;padding:22px;
-  text-align:center;box-shadow:0 2px 14px rgba(21,32,24,.04)}
-.fc .shot{width:100%;aspect-ratio:348/428;border-radius:14px;background:var(--bg);
-  background-size:cover;background-position:top center;margin-bottom:20px}
-.fc h3{font-size:18px;font-weight:800}
-.fc p{font-size:14.5px;color:var(--grey);margin-top:8px}
-
-/* ───── الخطوات ───── */
-.steps{background:var(--greenD);color:#fff;position:relative;overflow:hidden}
-.steps::after{content:'';position:absolute;left:-120px;bottom:-140px;width:520px;
-  height:520px;border-radius:50%;background:rgba(255,255,255,.04)}
-.steps .eyebrow{color:#8FBFA3}
-.steps h2{color:#fff}
-.steps .three{margin-top:52px}
-.st{text-align:center;position:relative;z-index:1}
-.st .n{width:54px;height:54px;border-radius:50%;background:#2E7D52;color:#fff;
-  font-size:21px;font-weight:800;display:flex;align-items:center;
-  justify-content:center;margin:0 auto 18px}
-.st h3{font-size:21px;font-weight:800}
-.st p{font-size:15px;color:#B9CFC2;margin-top:8px}
-
-/* ───── الإحصائيات ───── */
-.stats{background:var(--bg)}
-.four{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:44px;
-  text-align:center}
-.four b{display:block;font-size:42px;font-weight:800;color:var(--green);
-  line-height:1.2}
-.four span{font-size:14.5px;color:var(--grey)}
-
-/* ───── الدعوة ───── */
-.cta-box{background:var(--green);border-radius:30px;padding:64px 32px;
-  text-align:center;color:#fff;position:relative;overflow:hidden}
-.cta-box::after{content:'';position:absolute;inset:auto -60px -120px auto;width:320px;
-  height:320px;border-radius:50%;background:rgba(255,255,255,.06)}
-.cta-box h2{color:#fff;position:relative;z-index:1}
-.cta-box p{margin-top:12px;opacity:.9;font-size:16px;position:relative;z-index:1}
-.cta-box .row{display:flex;gap:14px;justify-content:center;margin-top:32px;
-  flex-wrap:wrap;position:relative;z-index:1}
-.btn-dark{background:var(--greenD);color:#fff}
-.btn-white{background:#fff;color:var(--green)}
-
-/* ───── الفوتر ───── */
-footer{background:var(--bg);border-top:1px solid #E7ECE6;padding:56px 0 34px}
-footer .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:30px}
-footer .about p{font-size:14px;color:var(--grey);margin-top:12px;max-width:260px}
-footer h5{font-size:15px;font-weight:800;margin-bottom:14px}
-footer li{list-style:none;margin-bottom:9px}
-footer li a{font-size:14px;color:var(--grey)}
-footer li a:hover{color:var(--green)}
-footer .copy{text-align:center;color:var(--grey3);font-size:13px;margin-top:44px;
-  padding-top:22px;border-top:1px solid #E2E8E1}
-
-@media(max-width:900px){
-  .hero .wrap,.two,.three,footer .cols{grid-template-columns:minmax(0,1fr)}
-  .four{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .hero .wrap{gap:46px}
-  h1{font-size:38px} h2{font-size:28px}
-  nav .links{display:none}
-  .wrap{padding:0 20px}
-  section{padding:58px 0}
-  .four{grid-template-columns:1fr 1fr;gap:28px}
-  .shot-hero{max-width:320px}
-  .cta-box{padding:46px 22px}
-}
-</style>
+<title>GlutPass | دليل الأكل الخالي من الجلوتين في السعودية</title>
+<meta name="description" content="مطاعم وأطباق خالية من الجلوتين في السعودية، مع مستوى أمان واضح من تجارب مجتمع السيلياك.">
+<meta name="theme-color" content="#3F8F1F">
+<meta property="og:title" content="GlutPass">
+<meta property="og:description" content="دليل المطاعم والأطباق الخالية من الجلوتين في السعودية.">
+<meta property="og:image" content="img/hero-wide.webp">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="preload" href="fonts/lalezar.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
 
-<nav>
-  <div class="wrap">
-    <a href="#" class="brand"><img src="./icon.svg" alt="">GlutPass</a>
-    <div class="links">
-      <a href="#top">الرئيسية</a>
-      <a href="#how">كيف يعمل</a>
-      <a href="#features">المميزات</a>
-      <a href="#marks">المطاعم</a>
-    </div>
-    <a href="#download" class="btn btn-g">حمّل التطبيق</a>
+<header class="hero" id="top">
+  <div class="wrap bar">
+    <a class="brand" href="#top"><svg class="mark " viewBox="0 0 480 600" fill="currentColor" aria-hidden="true"><path d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 116)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 232)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 348)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V56C480 196 374 252 240 252C106 252 0 196 0 56Z"/></svg>GlutPass</a>
+    <nav aria-label="الأقسام"><a href="#safety">مستوى الأمان</a><a href="#app">التطبيق</a><a href="#places">المطاعم</a><a href="#ads">أعلن معنا</a></nav>
+    <a class="pill white" href="#download">حمّل التطبيق</a>
   </div>
-</nav>
+  <div class="say">
+    <h1>كُل بثقة</h1>
+    <p>مطاعم وأطباق خالية من الجلوتين في السعودية، جرّبها مجتمع السيلياك قبلك.</p>
+  </div>
+  <div class="phone up"><img src="img/s-home.webp" width="603" height="1311" alt="الشاشة الرئيسية في تطبيق GlutPass"></div>
+  <svg class="leaf" viewBox="0 0 480 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V101H0Z"/></svg>
+</header>
 
-<div class="hero" id="top">
+<main>
+<section class="cats wrap" aria-label="الأقسام">
+  <ul><li><img src="img/c-burger.webp" width="160" height="160" alt="" loading="lazy"><b>برجر</b></li><li><img src="img/c-asian.webp" width="160" height="160" alt="" loading="lazy"><b>آسيوي</b></li><li><img src="img/c-grill.webp" width="160" height="160" alt="" loading="lazy"><b>مشويات</b></li><li><img src="img/c-pizza.webp" width="160" height="160" alt="" loading="lazy"><b>بيتزا</b></li><li><img src="img/c-shawarma.webp" width="160" height="160" alt="" loading="lazy"><b>شاورما</b></li><li><img src="img/c-saudi.webp" width="160" height="160" alt="" loading="lazy"><b>رز ودجاج</b></li><li><img src="img/c-bakery.webp" width="160" height="160" alt="" loading="lazy"><b>مخابز</b></li><li><img src="img/c-coffee.webp" width="160" height="160" alt="" loading="lazy"><b>مقاهي</b></li></ul>
+</section>
+
+<section class="safety" id="safety">
+  <div class="wrap">
+    <div class="meter" data-l="4"><svg class="mark big" viewBox="0 0 480 600" fill="currentColor" aria-hidden="true"><path d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 116)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 232)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 348)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V56C480 196 374 252 240 252C106 252 0 196 0 56Z"/></svg><strong aria-live="polite">آمن للسيلياك</strong></div>
+    <div>
+      <h2>عُدّ الورقات واعرف مستوى الأمان</h2>
+      <div class="levels" role="group" aria-label="مستويات الأمان">
+        <button type="button" aria-pressed="true" data-l="4" data-t="آمن للسيلياك"><svg class="mark m4" viewBox="0 0 480 600" fill="currentColor" aria-hidden="true"><path d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 116)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 232)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 348)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V56C480 196 374 252 240 252C106 252 0 196 0 56Z"/></svg><span><b>آمن للسيلياك</b>المكان له منطقة تحضير منفصلة</span></button>
+        <button type="button" aria-pressed="false" data-l="2" data-t="تحقّق قبل الطلب"><svg class="mark m2" viewBox="0 0 480 600" fill="currentColor" aria-hidden="true"><path d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 116)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 232)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 348)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V56C480 196 374 252 240 252C106 252 0 196 0 56Z"/></svg><span><b>تحقّق قبل الطلب</b>التحضير مشترك، وفيه احتمال تلوث متبادل</span></button>
+        <button type="button" aria-pressed="false" data-l="0" data-t="غير مؤكد"><svg class="mark m0" viewBox="0 0 480 600" fill="currentColor" aria-hidden="true"><path d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 116)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 232)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 348)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V56C480 196 374 252 240 252C106 252 0 196 0 56Z"/></svg><span><b>غير مؤكد</b>التجارب قليلة، اسأل الفرع أولًا</span></button>
+      </div>
+      <p class="note">المستوى من تجارب المستخدمين وليس شهادة سلامة. اسأل المطعم قبل كل طلب.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap show" id="app">
+  <article class="p-map">
+    <div><h2>شوف وش جرّب غيرك</h2><p>الأكثر تصويتًا في مدينتك، وعلى كل مكان مستوى أمانه وعدد تجاربه.</p></div>
+    <div class="phone "><img src="img/s-home2.webp" width="603" height="1311" alt="الأماكن الأكثر تصويتًا في الرئيسية" loading=lazy></div>
+  </article>
+  <article class="p-red">
+    <div><h2>مشتهي برجر؟</h2><p>ادخل القسم وتطلع لك الأطباق والأماكن اللي تقدّمها.</p></div>
+    <div class="phone "><img src="img/s-burger.webp" width="603" height="1311" alt="قسم البرجر في التطبيق" loading=lazy></div>
+  </article>
+  <article class="p-city">
+    <div><h2>مدينتك بلفّة</h2><p>اختر المدينة، ويتغيّر الدليل كله معها.</p></div>
+    <div class="phone "><img src="img/s-wheel.webp" width="603" height="1311" alt="عجلة اختيار المدينة" loading=lazy></div>
+  </article>
+  <article class="p-dark">
+    <div><h2>اعرف قبل ما توصل</h2><p>مستوى الأمان والأطباق وأسعارها وتجارب الناس في صفحة وحدة.</p></div>
+    <div class="phone "><img src="img/s-place.webp" width="603" height="1311" alt="صفحة مطعم بي إف تشانجز" loading=lazy></div>
+  </article>
+</section>
+
+<section class="share">
+  <svg class="leaf" viewBox="0 0 480 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V101H0Z"/></svg>
   <div class="wrap">
     <div>
-      <div class="pill"><span>✓</span> دليل موثوق من المجتمع</div>
-      <h1>كُل بثقة.<br>من غير قلق الجلوتين.</h1>
-      <p class="lead">أول دليل سعودي للمطاعم والأطباق الخالية من الجلوتين،
-        مبني على تجارب حقيقية وتصويت مجتمع السيلياك.</p>
-      <div class="cta">
-        <a href="#download" class="btn btn-g">ابدأ الآن — مجاناً</a>
-        <a href="#how" class="btn btn-o">شاهد كيف يعمل</a>
-      </div>
-      <div class="stat">★ ٤٫٨ تقييم · +١٬٩٠٠ تصويت مجتمعي · ٤٨ مطعماً موثقاً</div>
+      <h2>جرّبت مكان؟ ضيفه</h2>
+      <p>تجربتك تفيد غيرك. قول هل ظهرت عليك أعراض، وقيّم الأكل، وضيف المكان لو ما لقيته.</p>
+      <ul>
+        <li><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></svg>صوّت على أمان المكان أو الطبق</li>
+        <li><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm-44,76a36,36,0,1,1-36-36A36,36,0,0,1,164,132Z"/></svg>ضيف الأطباق وصورها وأسعارها</li>
+        <li><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Z"/></svg>احفظ أماكنك وارجع لها بسرعة</li>
+      </ul>
     </div>
-    <div class="hero-frame">
-<div class="mk home" style="height:822px">
-  <div class="bar"><span>١٠:٤٢</span><div class="sp"></div><div class="bat"><b></b></div><div class="sig"><i></i><i></i><i></i><i></i></div><span style="margin-inline-start:5px">5G</span></div>
-  <div class="hd"><div class="top">
-    <div class="lg"></div>
-    <div class="nm"><b>GlutPass</b><span>مجتمع خالي من الجلوتين</span></div>
-    <div class="av"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/></svg></div></div></div>
-  <div class="srch">ابحث عن مطعم أو طبق...<span class="mg">⌕</span></div>
-  <div class="bn"><span class="tag">إعلان</span>
-    <div class="logo">P</div>
-    <b>بي إف تشانجز</b>
-    <h4>خصم ٢٠٪ على أطباق الجلوتين‑فري</h4>
-    <p>بمناسبة إطلاق قائمتهم الآمنة الجديدة</p>
-    <div class="dots"><i></i><i class="on"></i><i></i></div></div>
-  <div class="nums">
-    <div><b>٤٨</b><span>مطعم</span></div>
-    <div><b>٣١٢</b><span>طبق</span></div>
-    <div><b>١٬٩٤٠</b><span>تصويت</span></div></div>
-  <div class="lg2">
-    <div class="a">✓ منطقة تحضير منفصلة — آمنة للسيلياك</div>
-    <div class="b">⚠ مشتركة / غير معروفة — تحقّق قبل الطلب</div></div>
-  <div class="cities"><span class="on">الكل</span><span>الرياض</span><span>جدة</span><span>الدمام</span></div>
-  <div class="ttl"><b>الأكثر تصويتاً</b><span class="st">★</span><a>عرض الكل</a></div>
-  <div class="pl"><span class="bg">✓ آمن للسيلياك</span>
-    <div class="tx"><b>بي إف تشانجز</b><div class="en">P.F. Chang's</div>
-      <div class="mt">آسيوي · النخيل مول</div>
-      <div class="rt">★★★★★ <span>(١٢٨ صوت)</span></div></div>
-    <div class="ic" style="background:#9B1C31">P</div></div>
-  <div class="pl"><span class="bg">✓ آمن للسيلياك</span>
-    <div class="tx"><b>شيك شاك</b><div class="en">Shake Shack</div>
-      <div class="mt">برجر · بوليفارد سيتي</div>
-      <div class="rt">★★★★☆ <span>(٩٦ صوت)</span></div></div>
-    <div class="ic" style="background:#1B2420">S</div></div>
-  <div class="fab">+</div>
-  <div class="tabs">
-    <div class="on"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg>الرئيسية</div><div><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 7z"/><path d="M9 4v13M15 7v12.5"/></svg>الخريطة</div>
-    <div><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/></svg>حسابي</div><div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></svg>عن التطبيق</div></div>
-  <div class="bottom"></div>
-</div>
-    </div>
-  </div>
-</div>
-
-<div class="marks" id="marks">
-  <div class="wrap">
-    <h4>مطاعم وعلامات موثّقة على المنصة</h4>
-    <div class="row">
-      <b>بي إف تشانجز</b><b>شيك شاك</b><b>تكساس رود هاوس</b>
-      <b>لوسين</b><b>زعتر وزيت</b><b>هرفي</b>
-    </div>
-  </div>
-</div>
-
-<section class="safety">
-  <div class="wrap">
-    <div class="eyebrow">عنصر الطمأنينة</div>
-    <h2>نظام أمان بلونين — تعرفه بلمحة</h2>
-    <p class="sub">كل مطعم وطبق يحمل شارة واضحة، حتى تقرر قبل ما تطلب.</p>
-    <div class="two">
-      <div class="sc ok">
-        <div class="ic">✓</div>
-        <h3>آمن للسيلياك</h3>
-        <p>منطقة تحضير منفصلة وإجراءات واضحة لتفادي التلوث المتبادل.</p>
-        <div class="n">٣١ مطعماً بهذه الشارة</div>
-      </div>
-      <div class="sc warn">
-        <div class="ic">⚠</div>
-        <h3>تحقّق قبل الطلب</h3>
-        <p>منطقة مشتركة أو غير مؤكدة — اسأل الفريق قبل ما تطلب.</p>
-        <div class="n">١٧ مطعماً بحاجة لتأكيد</div>
-      </div>
-    </div>
+    <div class="phone "><img src="img/s-vote.webp" width="603" height="1311" alt="شاشة تقييم التجربة" loading=lazy></div>
   </div>
 </section>
 
-<section id="features">
-  <div class="wrap">
-    <h2>كل ما تحتاجه قبل أول قضمة</h2>
-    <div class="three">
-      <div class="fc">
-        <div class="shot-frame"><div class="mk">
-  <div class="bar"><span>١٠:٤٢</span><div class="sp"></div><div class="bat"><b></b></div><div class="sig"><i></i><i></i><i></i><i></i></div><span style="margin-inline-start:5px">5G</span></div>
-  <div class="ihd"><span>‹</span><div class="sp"></div>البحث<div class="sp"></div><span style="opacity:0">‹</span></div>
-  <div class="sfield">برجر<span class="x">✕</span><span style="color:#146C43">⌕</span></div>
-  <div class="chips"><span class="on">الأعلى تصويتاً</span><span>آمن للسيلياك</span><span>الأقرب لك</span></div>
-  <div class="cnt">٣ نتائج لـ «برجر»</div>
-  <div class="pl"><span class="bg">✓ آمن للسيلياك</span>
-    <div class="tx"><b>شيك شاك</b><div class="en">Shake Shack</div>
-      <div class="mt">برجر بدون خبز + بطاطس آمنة</div>
-      <div class="rt">★★★★☆ <span>(٤٩ صوت)</span></div></div>
-    <div class="ic" style="background:#1B2420">S</div></div>
-  <div class="pl"><span class="bg" style="background:#FDF3E3;color:#B27716">⚠ تحقّق قبل الطلب</span>
-    <div class="tx"><b>تكساس رود هاوس</b><div class="en">Texas Roadhouse</div>
-      <div class="mt">خيارات محدودة — اسأل الفرع</div>
-      <div class="rt">★★★☆☆ <span>(٢٢ صوت)</span></div></div>
-    <div class="ic" style="background:#7A5A28">T</div></div>
-  <div class="pl"><span class="bg">✓ آمن للسيلياك</span>
-    <div class="tx"><b>هرفي</b><div class="en">Herfy</div>
-      <div class="mt">خبز خالٍ من الجلوتين متوفر</div>
-      <div class="rt">★★★★☆ <span>(٣٤ صوت)</span></div></div>
-    <div class="ic" style="background:#146C43">H</div></div>
-</div></div>
-        <h3>ابحث وقارن بسرعة</h3>
-        <p>فلترة حسب الأمان والمدينة ونوع الأكل، ونتائج مرتبة بتصويت المجتمع.</p>
-      </div>
-      <div class="fc">
-        <div class="shot-frame"><div class="mk">
-  <div class="bar"><span>١٠:٤٢</span><div class="sp"></div><div class="bat"><b></b></div><div class="sig"><i></i><i></i><i></i><i></i></div><span style="margin-inline-start:5px">5G</span></div>
-  <div class="ihd"><span>♡</span><div class="sp"></div>تفاصيل المطعم<div class="sp"></div><span>›</span></div>
-  <div class="dcard">
-    <div class="ic">P</div>
-    <div class="tx"><b>بي إف تشانجز</b><div class="en">P.F. Chang's</div>
-      <div class="ad">الرياض — النخيل مول، الدور الأرضي</div>
-      <div class="rt">★★★★★ <span style="color:#9AA79E">(١٢٨ صوت)</span> 4.6 · <em>● مفتوح الآن</em></div></div></div>
-  <div class="badges">
-    <div>✓ قائمة معتمدة خالية من الجلوتين</div>
-    <div>✓ منطقة تحضير منفصلة آمنة للسيلياك</div></div>
-  <div class="seg"><span class="on">الأطباق</span><span>التقييمات</span><span>الموقع</span></div>
-  <div class="dsh">أطباق موصى بها من المجتمع</div>
-</div></div>
-        <h3>تفاصيل تطمئنك</h3>
-        <p>قائمة الأطباق الآمنة والأسعار وإجراءات المطبخ — قدامك قبل ما تقرر.</p>
-      </div>
-      <div class="fc">
-        <div class="shot-frame"><div class="mk">
-  <div class="map">
-    <div class="blob" style="width:160px;height:140px;top:60px;right:-30px"></div>
-    <div class="blob" style="width:120px;height:110px;bottom:10px;left:-25px"></div>
-    <div class="blob" style="width:80px;height:75px;top:150px;right:150px"></div>
-    <div class="rd" style="top:118px;right:0;left:0;height:12px"></div>
-    <div class="rd" style="top:205px;right:0;left:0;height:9px"></div>
-    <div class="rd" style="top:272px;right:0;left:0;height:7px"></div>
-    <div class="rd" style="top:0;bottom:0;right:105px;width:12px"></div>
-    <div class="rd" style="top:0;bottom:0;right:215px;width:9px"></div>
-    <div class="rd" style="top:0;bottom:0;right:300px;width:7px"></div>
-    <div class="pk" style="top:155px;right:62px"></div>
-    <div class="pk" style="top:132px;right:180px"></div>
-    <div class="pk" style="top:242px;right:140px"></div>
-    <div class="pk am" style="top:262px;right:258px"></div>
-    <div class="pk" style="top:188px;right:310px"></div>
-    <div class="msearch">ابحث في الخريطة...<span style="margin-inline-start:auto;color:#146C43">⌕</span></div>
-    <div class="mchips"><span>الكل</span><span class="on">آمن للسيلياك</span><span>مقاهي</span><span>مخابز</span></div>
-  </div>
-</div></div>
-        <h3>خريطة قريبة منك</h3>
-        <p>شوف المطاعم الآمنة حولك على الخريطة، واحصل على الاتجاهات بضغطة.</p>
-      </div>
-    </div>
+<section class="wrap places" id="places">
+  <h2>مطاعم تلقاها في الدليل</h2>
+  <dl class="nums"><div><dd id="n-places">8</dd><dt>أماكن</dt></div><div><dd id="n-dishes">9</dd><dt>أطباق</dt></div><div><dd id="n-votes">13</dd><dt>تجربة من المجتمع</dt></div><div><dd id="n-cities">4</dd><dt>مدن</dt></div></dl>
+  <ul><li><img src="img/l-albaik.webp" width="120" height="120" alt="" loading="lazy">البيك</li><li><img src="img/l-herfy.webp" width="120" height="120" alt="" loading="lazy">هرفي</li><li><img src="img/l-shake-shack.webp" width="120" height="120" alt="" loading="lazy">شيك شاك</li><li><img src="img/l-pf-changs.webp" width="120" height="120" alt="" loading="lazy">بي إف تشانجز</li><li><img src="img/l-texas-roadhouse.webp" width="120" height="120" alt="" loading="lazy">تكساس رود هاوس</li><li><img src="img/l-mcdonalds.webp" width="120" height="120" alt="" loading="lazy">ماكدونالدز</li><li><img src="img/l-little-caesars.webp" width="120" height="120" alt="" loading="lazy">ليتل سيزر</li><li><img src="img/l-lusin.webp" width="120" height="120" alt="" loading="lazy">لوسين</li></ul>
+</section>
+
+<section class="wrap" id="ads">
+  <div class="ads">
+    <div><h2>أعلن عن متجرك معنا</h2><p>مطعم أو مخبز أو منتجات بدون جلوتين؟ خلّ إعلانك في واجهة التطبيق.</p>
+    <a class="pill white" href="https://wa.me/966559796917?text=%D9%85%D8%B1%D8%AD%D8%A8%D9%8B%D8%A7%D8%8C%20%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%B9%D9%84%D9%86%20%D8%B9%D9%86%20%D9%85%D8%AA%D8%AC%D8%B1%D9%8A%20%D9%81%D9%8A%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20GlutPass"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M187.58,144.84l-32-16a8,8,0,0,0-8,.5l-14.69,9.8a40.55,40.55,0,0,1-16-16l9.8-14.69a8,8,0,0,0,.5-8l-16-32A8,8,0,0,0,104,64a40,40,0,0,0-40,40,88.1,88.1,0,0,0,88,88,40,40,0,0,0,40-40A8,8,0,0,0,187.58,144.84ZM152,176a72.08,72.08,0,0,1-72-72A24,24,0,0,1,99.29,80.46l11.48,23L101,118a8,8,0,0,0-.73,7.51,56.47,56.47,0,0,0,30.15,30.15A8,8,0,0,0,138,155l14.61-9.74,23,11.48A24,24,0,0,1,152,176ZM128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z"/></svg>احجز مساحتك</a></div>
   </div>
 </section>
 
-<section class="steps" id="how">
+<section class="get" id="download">
   <div class="wrap">
-    <div class="eyebrow">ثلاث خطوات</div>
-    <h2>من التطبيق إلى الطاولة</h2>
-    <div class="three">
-      <div class="st"><div class="n">١</div><h3>اكتشف</h3>
-        <p>ابحث عن مطعم أو طبق قريب منك وشوف شارة الأمان مباشرة.</p></div>
-      <div class="st"><div class="n">٢</div><h3>تأكّد</h3>
-        <p>اقرأ تجارب المجتمع وتفاصيل المطبخ قبل ما تطلب.</p></div>
-      <div class="st"><div class="n">٣</div><h3>صوّت</h3>
-        <p>شارك تجربتك بعد الأكل وساعد غيرك يقرر بثقة.</p></div>
-    </div>
+    <svg class="mark " viewBox="0 0 480 600" fill="currentColor" aria-hidden="true"><path d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 116)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 232)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 348)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V56C480 196 374 252 240 252C106 252 0 196 0 56Z"/></svg>
+    <h2>قريبًا على جوالك</h2>
+    <p>التطبيق في مرحلة التجربة الأخيرة قبل النزول في المتاجر.</p>
+    <div class="stores"><span><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128.23,30A40,40,0,0,1,167,0h1a8,8,0,0,1,0,16h-1a24,24,0,0,0-23.24,18,8,8,0,1,1-15.5-4ZM223.3,169.59a8.07,8.07,0,0,0-2.8-3.4C203.53,154.53,200,134.64,200,120c0-17.67,13.47-33.06,21.5-40.67a8,8,0,0,0,0-11.62C208.82,55.74,187.82,48,168,48a72.23,72.23,0,0,0-40,12.13,71.56,71.56,0,0,0-90.71,9.09A74.63,74.63,0,0,0,16,123.4a127,127,0,0,0,40.14,89.73A39.8,39.8,0,0,0,83.59,224h87.68a39.84,39.84,0,0,0,29.12-12.57,125,125,0,0,0,17.82-24.6C225.23,174,224.33,172,223.3,169.59Z"/></svg><small>قريبًا على</small>App Store</span><span><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M239.82,114.18,72,18.16a16,16,0,0,0-16.12,0A15.68,15.68,0,0,0,48,31.87V224.13a15.68,15.68,0,0,0,7.92,13.67,16,16,0,0,0,16.12,0l167.78-96a15.76,15.76,0,0,0,0-27.64ZM160,139.31l18.92,18.92-88.5,50.66ZM90.4,47.1l88.53,50.67L160,116.69ZM193.31,150l-22-22,22-22,38.43,22Z"/></svg><small>قريبًا على</small>Google Play</span></div>
   </div>
 </section>
-
-<section class="stats">
-  <div class="wrap">
-    <h2>مجتمع يكبر كل يوم</h2>
-    <div class="four">
-      <div><b>+١٬٩٤٠</b><span>تصويت مجتمعي</span></div>
-      <div><b>٣١٢</b><span>طبق موثّق</span></div>
-      <div><b>٤٨</b><span>مطعم معتمد</span></div>
-      <div><b>٤</b><span>مدن رئيسية</span></div>
-    </div>
-  </div>
-</section>
-
-<section id="download" style="padding-top:20px">
-  <div class="wrap">
-    <div class="cta-box">
-      <h2>جاهز تأكل بثقة؟</h2>
-      <p>حمّل GlutPass وابدأ رحلتك مع مجتمع يفهم حالتك.</p>
-      <div class="row">
-        <span class="btn btn-white">App Store</span>
-        <span class="btn btn-dark">Google Play</span>
-      </div>
-    </div>
-  </div>
-</section>
-
+</main>
 <footer>
   <div class="wrap">
-    <div class="cols">
-      <div class="about">
-        <div class="brand"><img src="./icon.svg" alt="">GlutPass</div>
-        <p>دليل الأكل الآمن لمجتمع السيلياك في السعودية.</p>
-      </div>
-      <div>
-        <h5>المنتج</h5>
-        <ul>
-          <li><a href="#features">المميزات</a></li>
-          <li><a href="#features">الخريطة</a></li>
-          <li><a href="#marks">المطاعم</a></li>
-        </ul>
-      </div>
-      <div>
-        <h5>الشركة</h5>
-        <ul>
-          <li><a href="#top">عن التطبيق</a></li>
-          <li><a href="mailto:almubarky05588@gmail.com">تواصل معنا</a></li>
-          <li><a href="mailto:almubarky05588@gmail.com">انضم كمطعم</a></li>
-        </ul>
-      </div>
-      <div>
-        <h5>قانوني</h5>
-        <ul>
-          <li><a href="./privacy.html">الخصوصية</a></li>
-          <li><a href="./terms.html">الشروط</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="copy">© ٢٠٢٦ GlutPass — صُنع بحب لمجتمع السيلياك.</div>
+    <a class="brand" href="./"><svg class="mark " viewBox="0 0 480 600" fill="currentColor" aria-hidden="true"><path d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 116)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 232)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 348)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V56C480 196 374 252 240 252C106 252 0 196 0 56Z"/></svg>GlutPass</a>
+    <nav aria-label="روابط">
+      <a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">شروط الاستخدام</a>
+      <a href="https://wa.me/966559796917?text=%D9%85%D8%B1%D8%AD%D8%A8%D9%8B%D8%A7%D8%8C%20%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%B9%D9%84%D9%86%20%D8%B9%D9%86%20%D9%85%D8%AA%D8%AC%D8%B1%D9%8A%20%D9%81%D9%8A%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20GlutPass">أعلن معنا</a><a href="mailto:almubarky05588@gmail.com">تواصل معنا</a>
+    </nav>
+    <p>© 2026 GlutPass. صُنع بحب لمجتمع السيلياك في السعودية.</p>
   </div>
 </footer>
-
 <script>
-// الماكيتات مبنية بعرض ٣٨٠ ثابت؛ نقلّصها لتملأ حاويتها مهما كان عرض الشاشة
-function fitMocks(){
-  document.querySelectorAll('.hero-frame,.shot-frame').forEach(f=>{
-    const m=f.querySelector('.mk'); if(!m) return;
-    const s=f.getBoundingClientRect().width/380;
-    m.style.transform='scale('+s+')';
-    if(f.classList.contains('hero-frame')) f.style.height=(m.offsetHeight*s)+'px';
-  });
+{
+  const box=document.querySelector('.meter'),txt=box.querySelector('strong');
+  const all=[...document.querySelectorAll('.levels button')];
+  const pick=b=>{all.forEach(x=>x.setAttribute('aria-pressed',x===b));box.dataset.l=b.dataset.l;txt.textContent=b.dataset.t};
+  all.forEach(b=>b.addEventListener('click',()=>pick(b)));
 }
-addEventListener('resize',fitMocks); addEventListener('load',fitMocks); fitMocks();
+// الأرقام من بيانات التطبيق مباشرة، والمكتوبة في الصفحة آخر قراءة احتياطية
+{
+  const url='https://sreabyhmxetaynqqhlwe.supabase.co/rest/v1/',key='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyZWFieWhteGV0YXlucXFobHdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNzA3MjgsImV4cCI6MjEwMDg0NjcyOH0.a-5aEWl7FY9Q0CTK7AJVYvLCrW2MXNybfFFqh23xxN0';
+  const test=['شاورما أسد','مطعم بريدة','مطعم دكستر','مطعم'];
+  const get=q=>fetch(url+q,{headers:{apikey:key}}).then(r=>r.ok?r.json():Promise.reject());
+  const set=(k,v)=>{if(v>0)document.getElementById('n-'+k).textContent=v.toLocaleString('en')};
+  Promise.all([get('places?select=id,name_ar,city,safety_votes_count&status=eq.published'),get('dishes?select=place_id,name_ar&status=eq.published')]).then(([a,d])=>{
+    const p=a.filter(x=>!test.includes(x.name_ar.trim())),ids=new Set(p.map(x=>x.id));
+    set('places',p.length);set('cities',new Set(p.map(x=>x.city)).size);
+    set('votes',p.reduce((n,x)=>n+(x.safety_votes_count||0),0));
+    set('dishes',d.filter(x=>ids.has(x.place_id)&&!/تجريبي|^ماء$/.test(x.name_ar.trim())).length);
+  }).catch(()=>{});
+}
 </script>
 </body>
 </html>
