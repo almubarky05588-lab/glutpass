@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://glutpass.com/sitemap.xml
