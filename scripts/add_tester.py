@@ -1,4 +1,7 @@
-"""تشخيص قراءة فقط للتطبيقات السبعة: العضوية والنسخ المربوطة بالمجموعة."""
+"""ربط أحدث نسخة صالحة بمجموعة الاختبار في التطبيقات السبعة.
+
+إضافة فقط — لا حذف.
+"""
 import os
 import sys
 import time
@@ -31,44 +34,51 @@ JWT = jwt.encode(
 )
 
 
-def get(path):
-    r = urllib.request.Request(f"{API}{path}", method="GET")
+def call(method, path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    r = urllib.request.Request(f"{API}{path}", data=data, method=method)
     r.add_header("Authorization", f"Bearer {JWT}")
+    if data:
+        r.add_header("Content-Type", "application/json")
     try:
         with urllib.request.urlopen(r) as resp:
             raw = resp.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        print(f"    ✗ {e.code}")
-        return {"data": []}
+        return {"__error": e.code,
+                "__body": e.read().decode(errors="replace")[:160]}
 
 
-for app in get("/apps?limit=200").get("data", []):
+for app in call("GET", "/apps?limit=200").get("data", []):
     name = app["attributes"]["name"]
     hay = f"{name} {app['attributes']['bundleId']}".lower()
     if not any(k.lower() in hay for k in KEYS):
         continue
-    print(f"\n■ {name}")
 
-    for g in get(f"/apps/{app['id']}/betaGroups?limit=200").get("data", []):
-        ga = g["attributes"]
-        if not ga.get("isInternalGroup"):
+    builds = call("GET", f"/builds?filter[app]={app['id']}&sort=-version&limit=5")
+    valid = [b for b in builds.get("data", [])
+             if b["attributes"].get("processingState") == "VALID"
+             and not b["attributes"].get("expired")]
+    if not valid:
+        print(f"■ {name}: لا توجد نسخة صالحة")
+        continue
+    build = valid[0]
+    ver = build["attributes"]["version"]
+
+    groups = call("GET", f"/apps/{app['id']}/betaGroups?limit=200").get("data", [])
+    done = False
+    for g in groups:
+        if not g["attributes"].get("isInternalGroup"):
             continue
-        members = get(f"/betaGroups/{g['id']}/betaTesters?limit=200").get("data", [])
-        mine = any((m["attributes"].get("email") or "").lower() == EMAIL
-                   for m in members)
-        auto = ga.get("hasAccessToAllBuilds")
-        gb = get(f"/betaGroups/{g['id']}/builds?limit=5&sort=-version").get("data", [])
-        print(f"   [{ga['name']}] أنا فيها: {'نعم' if mine else 'لا'}"
-              f" | توزيع تلقائي: {auto} | نسخ مربوطة: {len(gb)}")
-        for b in gb[:3]:
-            ba = b["attributes"]
-            print(f"      نسخة {ba['version']} — {ba.get('processingState')}"
-                  f" — منتهية: {ba.get('expired')}")
+        members = call("GET", f"/betaGroups/{g['id']}/betaTesters?limit=200").get("data", [])
+        if not any((m["attributes"].get("email") or "").lower() == EMAIL for m in members):
+            continue
+        res = call("POST", f"/betaGroups/{g['id']}/relationships/builds",
+                   {"data": [{"type": "builds", "id": build["id"]}]})
+        mark = f"✗{res['__error']} {res['__body'][:70]}" if "__error" in res else "✓ رُبطت"
+        print(f"■ {name} → [{g['attributes']['name']}] نسخة {ver}: {mark}")
+        done = True
+    if not done:
+        print(f"■ {name}: لست في أي مجموعة داخلية")
 
-    builds = get(f"/builds?filter[app]={app['id']}&sort=-version&limit=3").get("data", [])
-    for b in builds:
-        ba = b["attributes"]
-        print(f"   أحدث نسخة للتطبيق: {ba['version']} — {ba.get('processingState')}"
-              f" — منتهية: {ba.get('expired')} — تنتهي {str(ba.get('expirationDate'))[:10]}")
-        break
+print("\nانتهى — ربط فقط")
