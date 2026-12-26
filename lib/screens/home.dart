@@ -133,9 +133,6 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 20),
       ],
       const PromoBanner(),
-      PhotoBanner('b_burger', 'برجر بخبز بدون جلوتين', 'شوف مين يقدّمه',
-          onTap: () => _cat('burger')),
-      const SizedBox(height: 18),
       SectionHead('الأكثر تصويتًا',
           onAll: () => _push(const SearchScreen())),
       if (top.isEmpty)
