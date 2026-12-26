@@ -167,7 +167,7 @@ class Review {
   final String id, name, exp;
   final String? comment, avatar, dishName;
   final int? stars;
-  final bool celiac;
+  final bool celiac, mine;
   final DateTime? visited;
 
   Review.fromMap(Map<String, dynamic> m)
@@ -175,6 +175,7 @@ class Review {
         name = (m['reviewer_name'] as String?) ?? 'مستخدم',
         avatar = m['reviewer_avatar'] as String?,
         celiac = (m['reviewer_is_celiac'] as bool?) ?? false,
+        mine = (m['is_mine'] as bool?) ?? false,
         exp = (m['safety_experience'] as String?) ?? '',
         stars = (m['star_rating'] as num?)?.toInt(),
         comment = m['comment'] as String?,
@@ -305,6 +306,86 @@ class _DetailsScreenState extends State<DetailsScreen> {
       setState(() => _saved = !_saved);
     } catch (e) {
       _snack('$e');
+    }
+  }
+
+  // ─────────── البلاغ والحظر ───────────
+
+  bool _signedIn() {
+    if (Supabase.instance.client.auth.currentUser != null) return true;
+    _snack('سجّل الدخول من تبويب «حسابي» أولاً');
+    return false;
+  }
+
+  Future<T?> _choose<T>(String title, List<(IconData, String, T)> items) =>
+      showModalBottomSheet<T>(
+        context: context,
+        backgroundColor: Colors.white,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (sctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 14),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(title, style: display(26)),
+              const SizedBox(height: 8),
+              for (final (ic, t, v) in items)
+                ListTile(
+                  leading: Icon(ic, color: cGreen, size: 24),
+                  title: Text(t,
+                      style: const TextStyle(fontSize: 15, color: cDark)),
+                  onTap: () => Navigator.pop(sctx, v),
+                ),
+            ]),
+          ),
+        ),
+      );
+
+  Future<void> _reviewMenu(Review r) async {
+    final v = await _choose('خيارات التجربة', const [
+      (Ph.flag, 'الإبلاغ عن التجربة', 'report'),
+      (Ph.prohibit, 'حظر صاحبها وإخفاء تجاربه', 'block'),
+    ]);
+    if (v == 'report') await _report('vote', r.id);
+    if (v == 'block') await _block(r);
+  }
+
+  Future<void> _report(String type, String id) async {
+    if (!_signedIn()) return;
+    final reason = await _choose(
+        type == 'place' ? 'وش المشكلة في المكان؟' : 'وش المشكلة في التجربة؟', [
+      (Ph.warning, 'معلومة أمان غير صحيحة', 'معلومة أمان غير صحيحة'),
+      if (type == 'place')
+        (Ph.storefront, 'المكان مغلق أو بياناته خطأ', 'المكان مغلق أو بياناته خطأ'),
+      (Ph.chatCircleText, 'إساءة أو كلام غير لائق', 'إساءة أو كلام غير لائق'),
+      (Ph.xCircle, 'إعلان أو محتوى مزيّف', 'إعلان أو محتوى مزيّف'),
+    ]);
+    if (reason == null) return;
+    final c = Supabase.instance.client;
+    try {
+      await c.from('reports').insert({
+        'target_type': type,
+        'target_id': id,
+        'place_id': _p.id,
+        'reason': reason,
+        'reported_by': c.auth.currentUser!.id,
+      });
+      _snack('وصلنا بلاغك وبنراجعه، شكرًا لك', ok: true);
+    } catch (_) {
+      _snack('تعذّر إرسال البلاغ، حاول مرة ثانية');
+    }
+  }
+
+  Future<void> _block(Review r) async {
+    if (!_signedIn()) return;
+    try {
+      await Supabase.instance.client
+          .rpc('block_reviewer', params: {'p_vote': r.id});
+      _snack('ما عاد تظهر لك تجارب ${r.name}', ok: true);
+      if (mounted) _refresh();
+    } catch (_) {
+      _snack('تعذّر الحظر، حاول مرة ثانية');
     }
   }
 
@@ -811,6 +892,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 icon: Icon(_saved ? Ph.bookmarkSimpleFill : Ph.bookmarkSimple,
                     size: 26, color: Colors.white),
               ),
+              IconButton(
+                tooltip: 'الإبلاغ عن المكان',
+                onPressed: () => _report('place', _p.id),
+                icon: const Icon(Ph.flag, size: 25, color: Colors.white),
+              ),
             ]),
           ),
           Positioned(
@@ -1305,6 +1391,13 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       fontWeight: FontWeight.w700,
                       color: cDark)),
             ]),
+          if (!r.mine)
+            IconButton(
+              tooltip: 'خيارات',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _reviewMenu(r),
+              icon: const Icon(Ph.dotsThree, size: 24, color: cGrey),
+            ),
         ]),
         const SizedBox(height: 10),
         Row(children: [

@@ -7,6 +7,9 @@ class Ph {
   static const IconData caretLeft = IconData(0xe138, fontFamily: 'Ph');
   static const IconData caretDown = IconData(0xe136, fontFamily: 'Ph');
   static const IconData x = IconData(0xe4f6, fontFamily: 'Ph');
+  static const IconData dotsThree = IconData(0xe1fe, fontFamily: 'Ph');
+  static const IconData flag = IconData(0xe244, fontFamily: 'Ph');
+  static const IconData prohibit = IconData(0xe3de, fontFamily: 'Ph');
   static const IconData check = IconData(0xe182, fontFamily: 'Ph');
   static const IconData plus = IconData(0xe3d4, fontFamily: 'Ph');
   static const IconData star = IconData(0xe46a, fontFamily: 'Ph');
