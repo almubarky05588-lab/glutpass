@@ -16,8 +16,10 @@ import 'screens/details.dart';
 import 'screens/submit.dart';
 import 'screens/vote.dart';
 import 'ui.dart';
-final shot = Platform.environment['SHOT'] ?? 'home';
-final off = double.parse(Platform.environment['OFF'] ?? '0');
+// المحاكي يقرأ ملفات الجهاز المضيف، ومتغيرات البيئة لا تصل إلى Dart على iOS
+final _cfg = File('/private/tmp/glut_shot').readAsStringSync().trim().split(' ');
+final shot = _cfg[0];
+final off = double.parse(_cfg[1]);
 const _bad = ['شاورما أسد', 'مطعم بريدة', 'مطعم دكستر', 'مطعم'];
 class CleanClient extends http.BaseClient {
   final _c = http.Client();

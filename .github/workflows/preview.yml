@@ -136,8 +136,8 @@ jobs:
           xcrun simctl location $D set 24.7743,46.6386 || true
           xcrun simctl privacy $D grant location com.glutpass.glutpass || true
           xcrun simctl status_bar $D override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4 || true
-          run() { xcrun simctl terminate $D com.glutpass.glutpass 2>/dev/null || true; SIMCTL_CHILD_SHOT=$2 SIMCTL_CHILD_OFF=$3 xcrun simctl launch $D com.glutpass.glutpass; sleep $4; xcrun simctl io $D screenshot --type=png /tmp/o/$1.png; }
-          run warm home 0 40
+          run() { xcrun simctl terminate $D com.glutpass.glutpass 2>/dev/null || true; echo "$2 $3" > /private/tmp/glut_shot; xcrun simctl launch $D com.glutpass.glutpass; sleep $4; xcrun simctl io $D screenshot --type=png /tmp/o/$1.png; }
+          run warm home 0 90
           run home home 0 18; run home2 home 1180 18; run burger catburger 0 18; run asian catasian 0 18
           run place place 0 20; run place2 place 420 20; run vote vote 0 18; run add add 0 18; run login login 0 18
           run wheel wheel 0 18; run map map 0 28; run mapcard mapcard 0 32
