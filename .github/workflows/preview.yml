@@ -5,38 +5,6 @@ on:
 permissions:
   contents: write
 jobs:
-  preview:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with: {channel: stable, cache: true}
-      - name: Check and build
-        run: |
-          mkdir -p /tmp/o /tmp/k && cp -r lib pubspec.yaml /tmp/k/
-          flutter create --platforms=web --org com.glutpass --project-name glutpass . > /dev/null
-          rm -rf lib test pubspec.yaml && cp -r /tmp/k/lib /tmp/k/pubspec.yaml .
-          flutter pub get > /dev/null
-          flutter analyze --no-fatal-infos --no-fatal-warnings lib > /tmp/o/analyze.txt 2>&1 || echo "exit fail" >> /tmp/o/analyze.txt
-          python3 .github/inset.py
-          flutter build web --release > /tmp/o/build.txt 2>&1 || true
-          cp -r build/web /tmp/w1
-          python3 .github/fake.py
-          flutter build web --release > /tmp/o/build2.txt 2>&1 || true
-          cp -r build/web /tmp/w2
-          tail -60 /tmp/o/build.txt > /tmp/o/b && mv /tmp/o/b /tmp/o/build.txt
-      - name: Shots
-        run: |
-          (cd /tmp/w1 && python3 -m http.server 8080 > /dev/null 2>&1 &)
-          (cd /tmp/w2 && python3 -m http.server 8081 > /dev/null 2>&1 &)
-          cd /tmp && npm init -y > /dev/null && npm i playwright > /dev/null && npx playwright install --with-deps chromium > /dev/null 2>&1
-          cp $GITHUB_WORKSPACE/.github/shots.js . && node shots.js > /tmp/o/shots.txt 2>&1 || true
-      - name: Publish
-        if: always()
-        run: |
-          cd /tmp/o && git init -q && echo "$GITHUB_SHA" > sha && git add . && git -c user.name=ci -c user.email=ci@local commit -qm out
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/v2-preview
   sim:
     runs-on: macos-latest
     timeout-minutes: 45
@@ -167,9 +135,12 @@ jobs:
           xcrun simctl install $D build/ios/iphonesimulator/Runner.app
           xcrun simctl location $D set 24.7743,46.6386 || true
           xcrun simctl privacy $D grant location com.glutpass.glutpass || true
-          xcrun simctl launch $D com.glutpass.glutpass
-          sleep 25; xcrun simctl io $D screenshot --type=jpeg /tmp/o/m0.jpg
-          sleep 40; xcrun simctl io $D screenshot --type=jpeg /tmp/o/m1.jpg
+          xcrun simctl status_bar $D override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4 || true
+          run() { xcrun simctl terminate $D com.glutpass.glutpass 2>/dev/null || true; SIMCTL_CHILD_SHOT=$2 SIMCTL_CHILD_OFF=$3 xcrun simctl launch $D com.glutpass.glutpass; sleep $4; xcrun simctl io $D screenshot --type=png /tmp/o/$1.png; }
+          run warm home 0 40
+          run home home 0 18; run home2 home 1180 18; run burger catburger 0 18; run asian catasian 0 18
+          run place place 0 20; run place2 place 420 20; run vote vote 0 18; run add add 0 18; run login login 0 18
+          run wheel wheel 0 18; run map map 0 28; run mapcard mapcard 0 32
           xcrun simctl spawn $D log show --last 3m --predicate 'process == "Runner"' 2>/dev/null | grep -iE "google|flutter|exception" | tail -40 | sed -E 's/AIza[A-Za-z0-9_-]+/KEY/g' > /tmp/o/log.txt || true
           xcrun simctl terminate $D com.glutpass.glutpass || true
       - name: Publish
