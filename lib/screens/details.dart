@@ -4,6 +4,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core.dart';
+import '../ph.dart';
+import '../ui.dart';
 import 'vote.dart';
 
 class Dish {
@@ -27,10 +29,11 @@ class Dish {
         rec = (m['is_recommended'] as bool?) ?? false;
 
   bool get isSafe => safety == 'SEPARATE_PREP';
-  String get tag => isSafe ? 'آمن' : 'تحقّق';
-  Color get fg => isSafe ? cGreen : cAmber;
-  Color get bg => isSafe ? cSafeBg : cAmberBg;
-  IconData get icon => isSafe ? Icons.check : Icons.info_outline;
+  Safety get safe => Safety.of(safety);
+  Color get fg => safe.fg;
+  Color get bg => safe.bg;
+  String get proof =>
+      pct == null ? votesText(votes) : '${pct!.toStringAsFixed(0)}% بلا أعراض';
   bool get hasImage => imageUrl != null && imageUrl!.trim().isNotEmpty;
 
   static const cols = 'id,name_ar,name_en,image_url,price,dish_safety_status,'
@@ -38,7 +41,14 @@ class Dish {
       'is_recommended';
 }
 
-/// صورة الطبق — أو أيقونة محايدة حين لا توجد.
+/// طبق مع المطعم الذي يقدّمه
+class DishHit {
+  final Dish dish;
+  final Place place;
+  const DishHit(this.dish, this.place);
+}
+
+/// صورة الطبق المرفوعة، وإلا رسمة نوع الأكل.
 /// لا نعرض شعار المطعم هنا لأنه يوحي بأنها صورة الطبق وهي ليست كذلك.
 class DishThumb extends StatelessWidget {
   final Dish dish;
@@ -48,22 +58,106 @@ class DishThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget art() => catArt(catOf('${dish.nameAr} ${dish.nameEn ?? ''}'), size);
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
+      clipBehavior: Clip.antiAlias,
+      foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: cBorder)),
       decoration: BoxDecoration(
-        color: cBg,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: cBorder),
-        image: dish.hasImage
-            ? DecorationImage(
-                image: NetworkImage(dish.imageUrl!), fit: BoxFit.cover)
-            : null,
-      ),
+          color: Colors.white, borderRadius: BorderRadius.circular(radius)),
       child: dish.hasImage
-          ? null
-          : Icon(Icons.restaurant_menu, color: cGrey, size: size * 0.42),
+          ? Image.network(dish.imageUrl!,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => art())
+          : art(),
+    );
+  }
+}
+
+/// كرت طبق بصورة كبيرة — للرئيسية والأقسام
+class DishCard extends StatelessWidget {
+  final DishHit hit;
+  final double width;
+  final VoidCallback onTap;
+  const DishCard(this.hit, {super.key, required this.width, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final d = hit.dish;
+    final photo = dishPhoto('${d.nameAr} ${d.nameEn ?? ''}');
+    Widget art() => photo == null
+        ? ColoredBox(
+            color: cTint,
+            child: Center(
+                child: catArt(catOf('${d.nameAr} ${d.nameEn ?? ''}'), width)))
+        : Image.asset(img(photo), fit: BoxFit.cover);
+    return GestureDetector(
+      onTap: onTap,
+      child: SizedBox(
+        width: width,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: SizedBox(
+              width: width,
+              height: width,
+              child: Stack(fit: StackFit.expand, children: [
+                d.hasImage
+                    ? Image.network(d.imageUrl!,
+                        fit: BoxFit.cover, errorBuilder: (_, __, ___) => art())
+                    : art(),
+                if (!d.hasImage && photo != null)
+                  const PositionedDirectional(
+                      top: 10, end: 10, child: PhotoNote()),
+                PositionedDirectional(
+                    bottom: 10,
+                    start: 10,
+                    child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: width - 20),
+                        child: SafetyTag(d.safe))),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 9),
+          Text(d.nameAr,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  fontSize: 14, fontWeight: FontWeight.w600, color: cDark)),
+          const SizedBox(height: 3),
+          Row(children: [
+            PlaceAvatar(hit.place, size: 22),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(hit.place.nameAr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: cGrey)),
+            ),
+          ]),
+          const SizedBox(height: 3),
+          Row(children: [
+            if (d.price != null)
+              Text('${d.price!.toStringAsFixed(0)} ريال',
+                  style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w600, color: cDark)),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(d.proof,
+                  maxLines: 1,
+                  textAlign: TextAlign.end,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, color: cGrey)),
+            ),
+          ]),
+        ]),
+      ),
     );
   }
 }
@@ -102,19 +196,19 @@ class Review {
       ? cGreen
       : isMild
           ? cAmber
-          : const Color(0xFFC0392B);
+          : cRed;
 
   Color get bg => isSafe
       ? cSafeBg
       : isMild
           ? cAmberBg
-          : const Color(0xFFFBECEA);
+          : cRedBg;
 
   IconData get icon => isSafe
-      ? Icons.check_circle
+      ? Ph.checkCircleFill
       : isMild
-          ? Icons.warning_amber_rounded
-          : Icons.report_gmailerrorred;
+          ? Ph.warningFill
+          : Ph.warningCircleFill;
 }
 
 class DetailsScreen extends StatefulWidget {
@@ -353,7 +447,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                           borderRadius: BorderRadius.circular(2))),
                   const SizedBox(height: 14),
                   ListTile(
-                    leading: const Icon(Icons.photo_library_outlined,
+                    leading: const Icon(Ph.image,
                         color: cGreen),
                     title: const Text('اختيار من الصور',
                         style: TextStyle(fontSize: 14, color: cDark)),
@@ -363,7 +457,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     },
                   ),
                   ListTile(
-                    leading: const Icon(Icons.photo_camera_outlined,
+                    leading: const Icon(Ph.camera,
                         color: cGreen),
                     title: const Text('التقاط صورة',
                         style: TextStyle(fontSize: 14, color: cDark)),
@@ -375,7 +469,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   if (preview != null)
                     ListTile(
                       leading:
-                          const Icon(Icons.delete_outline, color: cAmber),
+                          const Icon(Ph.trash, color: cAmber),
                       title: const Text('حذف الصورة',
                           style: TextStyle(fontSize: 14, color: cAmber)),
                       onTap: () {
@@ -408,8 +502,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   const SizedBox(height: 18),
                   const Text('أضف طبقاً',
                       style: TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Lalezar', height: 1.25, fontSize: 24,
+                          fontWeight: FontWeight.w400,
                           color: cDark)),
                   const SizedBox(height: 5),
                   Text('إلى ${_p.nameAr}',
@@ -425,7 +519,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                           height: 104,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: cBg,
+                            color: cTint,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(color: cBorder, width: 1.5),
                             image: preview == null
@@ -435,7 +529,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                                     fit: BoxFit.cover),
                           ),
                           child: preview == null
-                              ? const Icon(Icons.add_a_photo_outlined,
+                              ? const Icon(Ph.camera,
                                   color: cGrey, size: 30)
                               : null,
                         ),
@@ -481,11 +575,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
                         color: cAmberBg,
                         borderRadius: BorderRadius.circular(13)),
                     child: const Row(children: [
-                      Icon(Icons.info_outline, size: 15, color: cAmber),
+                      Icon(Ph.info, size: 15, color: cAmber),
                       SizedBox(width: 7),
                       Expanded(
                         child: Text(
-                            'يُضاف الطبق بحالة «تحقّق قبل الطلب»، ويتحدّد أمانه '
+                            'يُضاف الطبق بحالة «غير مؤكد»، ويتحدّد أمانه '
                             'من تصويت المجتمع لا من ادّعاء المُضيف.',
                             style: TextStyle(
                                 color: cAmber, fontSize: 11.5, height: 1.6)),
@@ -536,7 +630,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       style: FilledButton.styleFrom(
                           backgroundColor: cGreen,
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15))),
+                              borderRadius: BorderRadius.circular(28))),
                       child: busy
                           ? const SizedBox(
                               width: 20,
@@ -573,9 +667,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-              color: cBg,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: cBorder)),
+              color: cTint, borderRadius: BorderRadius.circular(18)),
           child: TextField(
             controller: c,
             textAlign: TextAlign.start,
@@ -610,37 +702,78 @@ class _DetailsScreenState extends State<DetailsScreen> {
           final rating = (x['avg_rating'] as num?)?.toDouble();
           final rc = (x['ratings_count'] as num?)?.toInt() ?? 0;
 
-          return ListView(padding: EdgeInsets.zero, children: [
-            _hero(ctx, x),
-            const SizedBox(height: 14),
-            _flags(),
+          if (s.hasError) {
+            return Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('تعذّر تحميل المكان',
+                  style: TextStyle(color: cGrey, fontSize: 14)),
+              TextButton(
+                  onPressed: _refresh, child: const Text('إعادة المحاولة')),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('رجوع')),
+            ]));
+          }
+
+          final w = MediaQuery.of(ctx).size.width;
+          return Column(children: [
+            Expanded(
+              child: HeroPage(heroHeight: w * .85, children: [
+            _hero(ctx, x, w * .85),
+            const SizedBox(height: 18),
+            _notice(),
             const SizedBox(height: 14),
             _blocks(rating, rc),
             const SizedBox(height: 18),
             _tabs(dishes.length, reviews.length),
-            const SizedBox(height: 14),
+            const SizedBox(height: 18),
             if (_tab == 0) ..._dishesTab(dishes),
             if (_tab == 1) ..._reviewsTab(reviews),
             if (_tab == 2) ..._locationTab(x),
-            const SizedBox(height: 22),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: SizedBox(
-                height: 54,
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => _vote(),
-                  style: FilledButton.styleFrom(
-                      backgroundColor: cGreen,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16))),
-                  child: const Text('أضف تصويتك وتجربتك',
-                      style: TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w700)),
-                ),
-              ),
+            const SizedBox(height: 24),
+              ]),
             ),
-            const SizedBox(height: 40),
+            Container(
+              decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: cBorder))),
+              padding: EdgeInsets.fromLTRB(
+                  16, 12, 16, 12 + MediaQuery.of(ctx).padding.bottom * .7),
+              child: Row(children: [
+                Expanded(
+                  flex: 5,
+                  child: FilledButton(
+                      onPressed: () => _vote(),
+                      style: FilledButton.styleFrom(
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 10)),
+                      child: const FittedBox(
+                          child: Text('أضف تصويتك وتجربتك'))),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 3,
+                  child: OutlinedButton(
+                    onPressed: () => _directions(x),
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: cGreen,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size.fromHeight(56),
+                        side: const BorderSide(color: cGreen, width: 1.5),
+                        shape: const StadiumBorder()),
+                    child: const FittedBox(
+                      child: Row(children: [
+                        Icon(Ph.navigationArrowFill, size: 19),
+                        SizedBox(width: 6),
+                        Text('الاتجاهات',
+                            style: TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w600)),
+                      ]),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
           ]);
         },
       ),
@@ -649,109 +782,126 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   // ─────────── الترويسة ───────────
 
-  Widget _hero(BuildContext ctx, Map<String, dynamic> x) => Container(
-        color: cGreen,
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
-        child: SafeArea(
-          bottom: false,
-          child: Column(children: [
-            Row(children: [
+  Widget _hero(BuildContext ctx, Map<String, dynamic> x, double h) {
+    final addr = (x['address'] as String?)?.trim();
+    final line = [_p.subtitle, if (addr != null && addr.isNotEmpty) addr]
+        .where((e) => e.isNotEmpty)
+        .join(' · ');
+    return Column(children: [
+      LeafHero(
+        height: h,
+        shade: true,
+        image: Image.asset(img(placeScene(_p)), fit: BoxFit.cover),
+        children: [
+          Positioned(
+            top: MediaQuery.of(ctx).padding.top + 4,
+            left: 6,
+            right: 6,
+            child: Row(children: [
               IconButton(
+                  tooltip: 'رجوع',
                   onPressed: () => Navigator.pop(ctx),
-                  icon: const Icon(Icons.arrow_back_ios,
-                      size: 18, color: Colors.white)),
+                  icon: const Icon(Ph.arrowRight,
+                      size: 26, color: Colors.white)),
               const Spacer(),
-              const Text('تفاصيل المطعم',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700)),
-              const Spacer(),
+              const PhotoNote(),
               IconButton(
+                tooltip: _saved ? 'إزالة من المحفوظة' : 'حفظ',
                 onPressed: _toggleSave,
-                icon: Icon(_saved ? Icons.bookmark : Icons.bookmark_border,
-                    size: 22, color: Colors.white),
+                icon: Icon(_saved ? Ph.bookmarkSimpleFill : Ph.bookmarkSimple,
+                    size: 26, color: Colors.white),
               ),
             ]),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20)),
-              child: Row(children: [
-                PlaceAvatar(_p, size: 64),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_p.nameAr,
-                            style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                                color: cDark)),
-                        if (_p.nameEn != null)
-                          Text(_p.nameEn!,
-                              style: const TextStyle(
-                                  fontSize: 12, color: cGrey)),
-                        const SizedBox(height: 6),
-                        Row(children: [
-                          const Icon(Icons.location_on_outlined,
-                              size: 13, color: cGrey),
-                          const SizedBox(width: 3),
-                          Expanded(
-                            child: Text(
-                                x['address'] as String? ?? _p.branch ?? '',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontSize: 12, color: cGrey)),
-                          ),
-                        ]),
-                        const SizedBox(height: 8),
-                        SafetyBadge(_p),
-                      ]),
-                ),
-              ]),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 20,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(23)),
+                child: PlaceAvatar(_p, size: 82),
+              ),
             ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      GlutMark(width: 56, color: _p.badgeFg, level: _p.safe.level),
+      const SizedBox(height: 8),
+      Text(_p.badgeText,
+          textAlign: TextAlign.center,
+          style: display(21, color: _p.badgeFg)),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Text(_p.nameAr,
+            textAlign: TextAlign.center, style: display(36)),
+      ),
+      if (line.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(28, 2, 28, 0),
+          child: Text(line,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  const TextStyle(fontSize: 14, color: cGrey, height: 1.6)),
+        ),
+    ]);
+  }
+
+  /// سطر يشرح المستوى بكلمات واضحة
+  Widget _notice() {
+    final (IconData ic, String t, String sub) = switch (_p.safety) {
+      'SEPARATE_PREP' => (
+          Ph.checkCircleFill,
+          'منطقة تحضير منفصلة',
+          'أكّد مع الفرع عند كل طلب، فقد تتغير طريقة التحضير.'
+        ),
+      'SHARED_PREP' => (
+          Ph.warningFill,
+          'قد يُحضَّر في منطقة مشتركة',
+          'فيه احتمال تلوث متبادل، اسأل الفرع قبل الطلب.'
+        ),
+      _ => (
+          Ph.info,
+          'لم يؤكده المجتمع بعد',
+          'ما كفت التجارب لتحديد مستوى الأمان، اسأل الفرع أولًا.'
+        ),
+    };
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+          color: _p.badgeBg, borderRadius: BorderRadius.circular(20)),
+      child: Row(children: [
+        Icon(ic, size: 24, color: _p.badgeFg),
+        const SizedBox(width: 12),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t,
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: _p.badgeFg)),
+            Text(sub,
+                style:
+                    const TextStyle(fontSize: 12, color: cDark, height: 1.6)),
           ]),
         ),
-      );
-
-  /// الشارتان تحت الترويسة — تظهران للأماكن الآمنة فقط
-  Widget _flags() {
-    if (!_p.isSafe) return const SizedBox.shrink();
-    Widget one(String t) => Container(
-          width: double.infinity,
-          margin: const EdgeInsets.only(bottom: 6),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-              color: cSafeBg, borderRadius: BorderRadius.circular(12)),
-          child: Row(children: [
-            const Icon(Icons.check, size: 14, color: cGreen),
-            const SizedBox(width: 6),
-            Expanded(
-                child: Text(t,
-                    style: const TextStyle(color: cGreen, fontSize: 12))),
-          ]),
-        );
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(children: [
-        one('قائمة معتمدة خالية من الجلوتين'),
-        one('منطقة تحضير منفصلة آمنة للسيلياك'),
       ]),
     );
   }
 
   Widget _blocks(double? rating, int rc) => Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20),
+        margin: const EdgeInsets.symmetric(horizontal: 16),
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: cBorder)),
+            color: cTint, borderRadius: BorderRadius.circular(20)),
         child: IntrinsicHeight(
           child: Row(children: [
             Expanded(
@@ -763,12 +913,12 @@ class _DetailsScreenState extends State<DetailsScreen> {
                         color: cDark)),
                 const SizedBox(height: 8),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Icon(Icons.star, size: 15, color: Color(0xFFF2B01E)),
+                  const Icon(Ph.starFill, size: 15, color: cGold),
                   const SizedBox(width: 5),
                   Text(rating?.toStringAsFixed(1) ?? '—',
                       style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Lalezar', height: 1.25, fontSize: 22,
+                          fontWeight: FontWeight.w400,
                           color: cDark)),
                 ]),
                 const SizedBox(height: 5),
@@ -789,13 +939,13 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 Text(
                     _p.pct == null
                         ? 'تجارب قليلة'
-                        : '${_p.pct!.toStringAsFixed(0)}٪ بلا أعراض',
+                        : '${_p.pct!.toStringAsFixed(0)}% بلا أعراض',
                     style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: _p.badgeFg)),
                 const SizedBox(height: 5),
-                Text('من ${_p.votes} تجربة',
+                Text(votesText(_p.votes),
                     style: const TextStyle(fontSize: 11, color: cGrey)),
               ]),
             ),
@@ -813,30 +963,24 @@ class _DetailsScreenState extends State<DetailsScreen> {
           onTap: () => setState(() => _tab = i),
           behavior: HitTestBehavior.opaque,
           child: Container(
-            height: 40,
+            height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: on ? Colors.white : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-              border: on ? Border.all(color: cBorder) : null,
-            ),
+                border: Border(
+                    bottom: BorderSide(
+                        color: on ? cGreen : cBorder, width: on ? 3 : 1))),
             child: Text(label,
                 style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                    color: on ? cDark : cGrey)),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: on ? cGreen : cGrey)),
           ),
         ),
       );
     }
 
-    return Container(
-      height: 48,
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-          color: const Color(0xFFEDF1ED),
-          borderRadius: BorderRadius.circular(14)),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(children: [
         seg(0, nd == 0 ? 'الأطباق' : 'الأطباق ($nd)'),
         seg(1, nr == 0 ? 'التقييمات' : 'التقييمات ($nr)'),
@@ -850,7 +994,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   List<Widget> _dishesTab(List<Dish> dishes) {
     return [
       Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: Row(children: [
           const Expanded(
             child: Text('أطباق موصى بها من المجتمع',
@@ -868,7 +1012,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
               decoration: BoxDecoration(
                   color: cSafeBg, borderRadius: BorderRadius.circular(14)),
               child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.add, size: 15, color: cGreen),
+                Icon(Ph.plus, size: 15, color: cGreen),
                 SizedBox(width: 4),
                 Text('أضف طبقاً',
                     style: TextStyle(
@@ -881,25 +1025,20 @@ class _DetailsScreenState extends State<DetailsScreen> {
         ]),
       ),
       if (dishes.isEmpty)
-        _empty(Icons.restaurant_menu,
+        _empty(Ph.forkKnife,
             'لا توجد أطباق مسجّلة بعد — كن أول من يضيف طبقاً')
       else
         ...dishes.map(_dishCard),
     ];
   }
 
-  Widget _dishCard(Dish d) => GestureDetector(
+  Widget _dishCard(Dish d) => InkWell(
         onTap: () => _openDish(d),
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: cBorder)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
           child: Row(children: [
-            DishThumb(d, size: 62),
-            const SizedBox(width: 11),
+            DishThumb(d, size: 92, radius: 22),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -908,52 +1047,27 @@ class _DetailsScreenState extends State<DetailsScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
                             color: cDark)),
-                    if (d.nameEn != null && d.nameEn!.trim().isNotEmpty)
-                      Text(d.nameEn!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              const TextStyle(fontSize: 11, color: cGrey)),
+                    Text(
+                        d.price == null
+                            ? 'السعر غير مسجّل'
+                            : '${d.price!.toStringAsFixed(0)} ريال',
+                        style: const TextStyle(fontSize: 12, color: cGrey)),
                     const SizedBox(height: 7),
-                    Row(children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(
-                            color: d.bg,
-                            borderRadius: BorderRadius.circular(12)),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(d.icon, size: 11, color: d.fg),
-                          const SizedBox(width: 3),
-                          Text(d.tag,
-                              style: TextStyle(
-                                  color: d.fg,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700)),
+                    Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          SafetyTag(d.safe),
+                          Text(d.proof,
+                              style: const TextStyle(
+                                  fontSize: 12, color: cGrey)),
                         ]),
-                      ),
-                      const SizedBox(width: 8),
-                      Text('${d.price?.toStringAsFixed(0) ?? '—'} ريال',
-                          style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: cGreen)),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text('· ${d.votes} تجربة',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 11.5, color: cGrey)),
-                      ),
-                    ]),
                   ]),
             ),
-            const SizedBox(width: 4),
-            const Icon(Icons.arrow_forward_ios, size: 14, color: cGrey),
           ]),
         ),
       );
@@ -987,7 +1101,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                         height: 180,
                         alignment: Alignment.center,
                         color: cBg,
-                        child: const Icon(Icons.restaurant_menu,
+                        child: const Icon(Ph.forkKnife,
                             color: cGrey, size: 40))),
               )
             else
@@ -996,7 +1110,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
             Text(d.nameAr,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                    fontSize: 20, fontWeight: FontWeight.w700, color: cDark)),
+                    fontFamily: 'Lalezar', height: 1.25, fontSize: 25, fontWeight: FontWeight.w400, color: cDark)),
             if (d.nameEn != null && d.nameEn!.trim().isNotEmpty) ...[
               const SizedBox(height: 3),
               Text(d.nameEn!,
@@ -1015,13 +1129,15 @@ class _DetailsScreenState extends State<DetailsScreen> {
               decoration: BoxDecoration(
                   color: d.bg, borderRadius: BorderRadius.circular(14)),
               child: Row(children: [
-                Icon(d.icon, size: 17, color: d.fg),
+                GlutMark(width: 17, color: d.fg, level: d.safe.level),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                       d.isSafe
                           ? 'يُحضَّر في منطقة منفصلة — آمن للسيلياك'
-                          : 'قد يُحضَّر في منطقة مشتركة — تحقّق قبل الطلب',
+                          : d.safety == 'SHARED_PREP'
+                              ? 'قد يُحضَّر في منطقة مشتركة — تحقّق قبل الطلب'
+                              : 'لم يؤكده المجتمع بعد — اسأل الفرع أولًا',
                       style: TextStyle(
                           color: d.fg,
                           fontSize: 12.5,
@@ -1034,7 +1150,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 14),
               decoration: BoxDecoration(
-                  color: cBg, borderRadius: BorderRadius.circular(14)),
+                  color: cTint, borderRadius: BorderRadius.circular(14)),
               child: IntrinsicHeight(
                 child: Row(children: [
                   _dishStat(
@@ -1047,7 +1163,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       'بلا أعراض',
                       d.pct == null
                           ? 'تجارب قليلة'
-                          : '${d.pct!.toStringAsFixed(0)}٪'),
+                          : '${d.pct!.toStringAsFixed(0)}%'),
                   const VerticalDivider(width: 1, color: cBorder),
                   _dishStat('التجارب', '${d.votes}'),
                 ]),
@@ -1058,9 +1174,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 ...List.generate(5, (i) {
                   final full = d.rating! >= i + 1;
-                  return Icon(full ? Icons.star : Icons.star_border,
+                  return Icon(full ? Ph.starFill : Ph.star,
                       size: 18,
-                      color: full ? const Color(0xFFF2B01E) : cStar);
+                      color: full ? cGold : cStar);
                 }),
                 const SizedBox(width: 8),
                 Text('${d.rating!.toStringAsFixed(1)} · ${d.ratingsCount} تقييم',
@@ -1079,7 +1195,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 style: FilledButton.styleFrom(
                     backgroundColor: cGreen,
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15))),
+                        borderRadius: BorderRadius.circular(28))),
                 child: const Text('قيّم هذا الطبق',
                     style:
                         TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
@@ -1115,7 +1231,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   List<Widget> _reviewsTab(List<Review> rs) {
     if (rs.isEmpty) {
       return [
-        _empty(Icons.rate_review_outlined,
+        _empty(Ph.chatCircleText,
             'لا توجد تجارب منشورة بعد — كن أول من يشارك تجربته')
       ];
     }
@@ -1125,7 +1241,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   Widget _reviewCard(Review r) {
     final av = r.avatar;
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
           color: Colors.white,
@@ -1170,7 +1286,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     ),
                     if (r.celiac) ...[
                       const SizedBox(width: 5),
-                      const Icon(Icons.verified, size: 13, color: cGreen),
+                      const Icon(Ph.sealCheckFill, size: 13, color: cGreen),
                     ],
                   ]),
                   if (r.visited != null)
@@ -1181,7 +1297,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
           ),
           if (r.stars != null)
             Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.star, size: 13, color: Color(0xFFF2B01E)),
+              const Icon(Ph.starFill, size: 13, color: cGold),
               const SizedBox(width: 3),
               Text('${r.stars}',
                   style: const TextStyle(
@@ -1245,7 +1361,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     final hasPin = x['lat'] != null && x['lng'] != null;
     return [
       Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20),
+        margin: const EdgeInsets.symmetric(horizontal: 16),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
             color: Colors.white,
@@ -1253,7 +1369,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
             border: Border.all(color: cBorder)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.location_on_outlined, size: 18, color: cGreen),
+            const Icon(Ph.mapPin, size: 18, color: cGreen),
             const SizedBox(width: 8),
             const Text('العنوان',
                 style: TextStyle(
@@ -1280,7 +1396,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
             height: 50,
             child: OutlinedButton.icon(
               onPressed: () => _directions(x),
-              icon: const Icon(Icons.directions_outlined, size: 19),
+              icon: const Icon(Ph.navigationArrow, size: 19),
               label: const Text('الاتجاهات',
                   style:
                       TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
@@ -1288,7 +1404,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   foregroundColor: cGreen,
                   side: const BorderSide(color: cGreen, width: 1.4),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15))),
+                      borderRadius: BorderRadius.circular(28))),
             ),
           ),
         ]),

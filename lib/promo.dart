@@ -71,9 +71,11 @@ class _PromoBannerState extends State<PromoBanner> {
   @override
   Widget build(BuildContext context) {
     if (_b.isEmpty) return const SizedBox.shrink();
-    return Column(children: [
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Column(children: [
       SizedBox(
-        height: 132,
+        height: 135,
         child: PageView.builder(
           controller: _pc,
           itemCount: _b.length,
@@ -81,11 +83,11 @@ class _PromoBannerState extends State<PromoBanner> {
           itemBuilder: (_, i) {
             final b = _b[i];
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: GestureDetector(
                 onTap: () => _open(b['place_id'] as String?),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(24),
                   child: Image.network(
                     b['image_url'] as String,
                     fit: BoxFit.cover,
@@ -126,6 +128,6 @@ class _PromoBannerState extends State<PromoBanner> {
           ),
         ),
       ],
-    ]);
+    ]));
   }
 }

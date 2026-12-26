@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core.dart';
+import '../ph.dart';
+import '../ui.dart';
 import 'details.dart';
 
 class VoteScreen extends StatefulWidget {
@@ -36,23 +38,23 @@ class _VoteScreenState extends State<VoteScreen> {
   }
 
   IconData _icon(String k) => k == 'SAFE_NO_SYMPTOMS'
-      ? Icons.sentiment_satisfied_alt
+      ? Ph.checkCircleFill
       : k == 'MILD_SYMPTOMS'
-          ? Icons.sentiment_neutral
-          : Icons.sentiment_very_dissatisfied;
+          ? Ph.warningFill
+          : Ph.warningCircleFill;
 
   Color _color(String k) => k == 'SAFE_NO_SYMPTOMS'
       ? cGreen
       : k == 'MILD_SYMPTOMS'
           ? cAmber
-          : const Color(0xFFC0392B);
+          : cRed;
 
   String _label(String k) =>
       opts.firstWhere((o) => o[0] == k, orElse: () => ['', '—'])[1];
 
   /// صورة الطبق حين نقيّم طبقاً، وشعار المطعم حين نقيّم المطعم نفسه
   Widget _thumb({double size = 46}) => widget.dish != null
-      ? DishThumb(widget.dish!, size: size, radius: 13)
+      ? DishThumb(widget.dish!, size: size, radius: size * .24)
       : PlaceAvatar(widget.place, size: size);
 
   /// الفهرس الفريد على (user, place, dish) يمنع التكرار في القاعدة،
@@ -154,12 +156,12 @@ class _VoteScreenState extends State<VoteScreen> {
               alignment: Alignment.center,
               decoration:
                   const BoxDecoration(color: cSafeBg, shape: BoxShape.circle),
-              child: const Icon(Icons.check_circle, color: cGreen, size: 50),
+              child: const Icon(Ph.checkCircleFill, color: cGreen, size: 50),
             ),
             const SizedBox(height: 20),
             const Text('شكراً لمساهمتك',
                 style: TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.w700, color: cDark)),
+                    fontFamily: 'Lalezar', height: 1.25, fontSize: 28, fontWeight: FontWeight.w400, color: cDark)),
             const SizedBox(height: 8),
             const Text(
                 'تجربتك أُضيفت، وأُعيد حساب تصنيف الأمان لهذا المكان تلقائياً.',
@@ -172,7 +174,7 @@ class _VoteScreenState extends State<VoteScreen> {
                   backgroundColor: cGreen,
                   minimumSize: const Size(200, 50),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14))),
+                      borderRadius: BorderRadius.circular(28))),
               child: const Text('رجوع'),
             ),
           ]),
@@ -191,24 +193,14 @@ class _VoteScreenState extends State<VoteScreen> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Row(children: [
-          IconButton(
-              onPressed: () => Navigator.pop(ctx),
-              icon: const Icon(Icons.arrow_back_ios, size: 18, color: cDark)),
-          const Spacer(),
-          const Text('تجربتك مسجّلة',
-              style: TextStyle(
-                  fontSize: 19, fontWeight: FontWeight.w700, color: cDark)),
-          const Spacer(),
-          const SizedBox(width: 44),
-        ]),
+        const TopBar('تجربتك مسجّلة'),
         const SizedBox(height: 24),
         Center(child: _thumb(size: 84)),
         const SizedBox(height: 20),
         Text('صوّتّ على «$target» مسبقاً',
             textAlign: TextAlign.center,
             style: const TextStyle(
-                fontSize: 19, fontWeight: FontWeight.w700, color: cDark)),
+                fontFamily: 'Lalezar', height: 1.25, fontSize: 24, fontWeight: FontWeight.w400, color: cDark)),
         const SizedBox(height: 8),
         const Text(
             'لكل مستخدم تجربة واحدة لكل مطعم وطبق، حتى يبقى التصنيف '
@@ -248,9 +240,9 @@ class _VoteScreenState extends State<VoteScreen> {
                   const SizedBox(height: 12),
                   Row(children: List.generate(5, (i) {
                     final full = stars >= i + 1;
-                    return Icon(full ? Icons.star : Icons.star_border,
+                    return Icon(full ? Ph.starFill : Ph.star,
                         size: 19,
-                        color: full ? const Color(0xFFF2B01E) : cStar);
+                        color: full ? cGold : cStar);
                   })),
                 ],
                 if (cm != null && cm.isNotEmpty) ...[
@@ -269,7 +261,7 @@ class _VoteScreenState extends State<VoteScreen> {
               backgroundColor: cGreen,
               minimumSize: const Size.fromHeight(52),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15))),
+                  borderRadius: BorderRadius.circular(28))),
           child: const Text('رجوع',
               style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
         ),
@@ -281,17 +273,7 @@ class _VoteScreenState extends State<VoteScreen> {
   Widget _form(BuildContext ctx) => ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Row(children: [
-            IconButton(
-                onPressed: () => Navigator.pop(ctx),
-                icon: const Icon(Icons.arrow_back_ios, size: 18, color: cDark)),
-            const Spacer(),
-            const Text('قيّم تجربتك',
-                style: TextStyle(
-                    fontSize: 19, fontWeight: FontWeight.w700, color: cDark)),
-            const Spacer(),
-            const SizedBox(width: 44),
-          ]),
+          const TopBar('قيّم تجربتك'),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(14),
@@ -350,12 +332,12 @@ class _VoteScreenState extends State<VoteScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                   decoration: BoxDecoration(
-                      color: on ? c.withValues(alpha: 0.08) : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      color: on ? c.withValues(alpha: 0.1) : Colors.white,
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                           color: on ? c : cBorder, width: on ? 1.6 : 1)),
                   child: Row(children: [
-                    Icon(_icon(k), color: on ? c : cGrey, size: 22),
+                    Icon(_icon(k), color: c, size: 26),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(o[1],
@@ -367,8 +349,8 @@ class _VoteScreenState extends State<VoteScreen> {
                     ),
                     Icon(
                         on
-                            ? Icons.radio_button_checked
-                            : Icons.circle_outlined,
+                            ? Ph.radioButton
+                            : Ph.circle,
                         color: on ? c : cGrey,
                         size: 20),
                   ]),
@@ -394,8 +376,8 @@ class _VoteScreenState extends State<VoteScreen> {
                 final n = i + 1;
                 return IconButton(
                   onPressed: () => setState(() => _stars = n),
-                  icon: Icon(_stars >= n ? Icons.star : Icons.star_border,
-                      color: _stars >= n ? const Color(0xFFF2B01E) : cStar,
+                  icon: Icon(Ph.starFill,
+                      color: _stars >= n ? cGold : cStar,
                       size: 34),
                 );
               })),
@@ -409,9 +391,7 @@ class _VoteScreenState extends State<VoteScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: cBorder)),
+                color: cTint, borderRadius: BorderRadius.circular(20)),
             child: TextField(
               controller: _comment,
               maxLines: 4,
@@ -437,7 +417,7 @@ class _VoteScreenState extends State<VoteScreen> {
                 backgroundColor: cGreen,
                 minimumSize: const Size.fromHeight(54),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16))),
+                    borderRadius: BorderRadius.circular(28))),
             child: _busy
                 ? const SizedBox(
                     width: 20,

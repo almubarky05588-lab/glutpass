@@ -6,6 +6,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../content.dart';
 import '../core.dart';
+import '../ph.dart';
+import '../ui.dart';
 
 /// طبق مقترح أثناء إضافة مكان جديد — اسم وصورة اختيارية
 class _DishDraft {
@@ -135,7 +137,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                   color: cBorder, borderRadius: BorderRadius.circular(2))),
           const SizedBox(height: 14),
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined, color: cGreen),
+            leading: const Icon(Ph.image, color: cGreen),
             title: const Text('اختيار من الصور',
                 style: TextStyle(fontSize: 14, color: cDark)),
             onTap: () {
@@ -144,7 +146,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.photo_camera_outlined, color: cGreen),
+            leading: const Icon(Ph.camera, color: cGreen),
             title: const Text('التقاط صورة',
                 style: TextStyle(fontSize: 14, color: cDark)),
             onTap: () {
@@ -154,7 +156,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
           ),
           if (_logoPreview != null)
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: cAmber),
+              leading: const Icon(Ph.trash, color: cAmber),
               title: const Text('حذف الشعار',
                   style: TextStyle(fontSize: 14, color: cAmber)),
               onTap: () {
@@ -234,7 +236,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                   color: cBorder, borderRadius: BorderRadius.circular(2))),
           const SizedBox(height: 14),
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined, color: cGreen),
+            leading: const Icon(Ph.image, color: cGreen),
             title: const Text('اختيار من الصور',
                 style: TextStyle(fontSize: 14, color: cDark)),
             onTap: () {
@@ -243,7 +245,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.photo_camera_outlined, color: cGreen),
+            leading: const Icon(Ph.camera, color: cGreen),
             title: const Text('التقاط صورة',
                 style: TextStyle(fontSize: 14, color: cDark)),
             onTap: () {
@@ -253,7 +255,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
           ),
           if (d.preview != null)
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: cAmber),
+              leading: const Icon(Ph.trash, color: cAmber),
               title: const Text('حذف الصورة',
                   style: TextStyle(fontSize: 14, color: cAmber)),
               onTap: () {
@@ -290,7 +292,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           title: const Text('إضافة مدينة',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              style: TextStyle(fontFamily: 'Lalezar', height: 1.25, fontSize: 22, fontWeight: FontWeight.w400)),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
               controller: ctl,
@@ -394,7 +396,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
   Widget build(BuildContext ctx) {
     return Scaffold(
       backgroundColor: cBg,
-      body: SafeArea(child: _done ? _thanks(ctx) : _form(ctx)),
+      body: SafeArea(bottom: _done, child: _done ? _thanks(ctx) : _form(ctx)),
     );
   }
 
@@ -408,12 +410,12 @@ class _SubmitScreenState extends State<SubmitScreen> {
               alignment: Alignment.center,
               decoration:
                   const BoxDecoration(color: cSafeBg, shape: BoxShape.circle),
-              child: const Icon(Icons.check_circle, color: cGreen, size: 46),
+              child: const Icon(Ph.checkCircleFill, color: cGreen, size: 46),
             ),
             const SizedBox(height: 20),
             const Text('نُشر المكان',
                 style: TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.w700, color: cDark)),
+                    fontFamily: 'Lalezar', height: 1.25, fontSize: 28, fontWeight: FontWeight.w400, color: cDark)),
             const SizedBox(height: 8),
             const Text(
                 'ظهر في الدليل مباشرةً. شكراً لمساهمتك — '
@@ -427,7 +429,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                   backgroundColor: cGreen,
                   minimumSize: const Size(200, 50),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14))),
+                      borderRadius: BorderRadius.circular(28))),
               child: const Text('رجوع'),
             ),
           ]),
@@ -444,9 +446,8 @@ class _SubmitScreenState extends State<SubmitScreen> {
                 height: 88,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                  border: Border.all(color: cBorder, width: 1.5),
+                  borderRadius: BorderRadius.circular(22),
+                  color: cTint,
                   image: _logoPreview == null
                       ? null
                       : DecorationImage(
@@ -454,7 +455,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                           fit: BoxFit.cover),
                 ),
                 child: _logoPreview == null
-                    ? const Icon(Icons.storefront_outlined,
+                    ? const Icon(Ph.storefront,
                         color: cGrey, size: 34)
                     : null,
               ),
@@ -464,7 +465,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                   height: 88,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(22),
                       color: Colors.black.withValues(alpha: 0.35)),
                   child: const SizedBox(
                       width: 22,
@@ -483,7 +484,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                       color: cGreen,
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 2)),
-                  child: const Icon(Icons.add, size: 16, color: Colors.white),
+                  child: const Icon(Ph.plus, size: 16, color: Colors.white),
                 ),
               ),
             ]),
@@ -508,7 +509,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: _at == null ? cBorder : cGreen)),
           child: Row(children: [
-            Icon(_at == null ? Icons.add_location_alt_outlined : Icons.place,
+            Icon(_at == null ? Ph.mapPinPlus : Ph.mapPinFill,
                 color: _at == null ? cGrey : cGreen, size: 22),
             const SizedBox(width: 10),
             Expanded(
@@ -528,7 +529,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                         style: const TextStyle(fontSize: 11, color: cGrey)),
                   ]),
             ),
-            const Icon(Icons.arrow_forward_ios, size: 14, color: cGrey),
+            const Icon(Ph.caretLeft, size: 14, color: cGrey),
           ]),
         ),
       );
@@ -553,7 +554,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                 height: 56,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: cBg,
+                  color: cTint,
                   borderRadius: BorderRadius.circular(13),
                   border: Border.all(color: cBorder),
                   image: d.preview == null
@@ -562,7 +563,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                           image: MemoryImage(d.preview!), fit: BoxFit.cover),
                 ),
                 child: d.preview == null
-                    ? const Icon(Icons.add_a_photo_outlined,
+                    ? const Icon(Ph.camera,
                         color: cGrey, size: 20)
                     : null,
               ),
@@ -605,7 +606,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 6),
                 child:
-                    Icon(Icons.close, size: 18, color: cGrey),
+                    Icon(Ph.x, size: 18, color: cGrey),
               ),
             ),
         ]),
@@ -616,17 +617,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
   Widget _form(BuildContext ctx) => ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Row(children: [
-            IconButton(
-                onPressed: () => Navigator.pop(ctx),
-                icon: const Icon(Icons.arrow_back_ios, size: 18, color: cDark)),
-            const Spacer(),
-            const Text('إضافة مكان جديد',
-                style: TextStyle(
-                    fontSize: 19, fontWeight: FontWeight.w700, color: cDark)),
-            const Spacer(),
-            const SizedBox(width: 44),
-          ]),
+          const TopBar('أضف مكان'),
           const SizedBox(height: 4),
           const Text('ساهم في إثراء الدليل — أضف مكاناً جرّبته',
               textAlign: TextAlign.center,
@@ -641,14 +632,12 @@ class _SubmitScreenState extends State<SubmitScreen> {
           _locBox(),
           const SizedBox(height: 16),
           Row(children: [
-            const Text('المدينة',
-                style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700, color: cDark)),
+            Text('المدينة', style: display(22)),
             const Spacer(),
             GestureDetector(
               onTap: _addCity,
               child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.add, size: 15, color: cGreen),
+                Icon(Ph.plus, size: 15, color: cGreen),
                 SizedBox(width: 3),
                 Text('مدينة جديدة',
                     style: TextStyle(
@@ -662,8 +651,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
           _cityWrap(),
           const SizedBox(height: 16),
           _label('نوع المكان'),
-          _pills(types.keys.toList(), _type, (v) => setState(() => _type = v),
-              labels: types),
+          _typeTiles(),
           const SizedBox(height: 18),
           _label('مستوى الأمان (حسب تجربتك)'),
           const SizedBox(height: 2),
@@ -678,17 +666,15 @@ class _SubmitScreenState extends State<SubmitScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                   decoration: BoxDecoration(
-                      color: on ? c.withValues(alpha: 0.08) : Colors.white,
-                      borderRadius: BorderRadius.circular(14),
+                      color: on ? c.withValues(alpha: 0.1) : Colors.white,
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                           color: on ? c : cBorder, width: on ? 1.5 : 1)),
                   child: Row(children: [
-                    Icon(
-                        on
-                            ? Icons.radio_button_checked
-                            : Icons.circle_outlined,
-                        color: on ? c : cGrey,
-                        size: 19),
+                    GlutMark(
+                        width: 30,
+                        color: Safety.of(e.key).fg,
+                        level: Safety.of(e.key).level),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(e.value,
@@ -706,9 +692,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
           }),
           const SizedBox(height: 10),
           Row(children: [
-            const Text('أطباق آمنة مقترحة',
-                style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700, color: cDark)),
+            Text('أطباق جرّبتها', style: display(22)),
             const Spacer(),
             const Text('اختياري',
                 style: TextStyle(fontSize: 11.5, color: cGrey)),
@@ -733,7 +717,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
               child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.add, size: 17, color: cGreen),
+                    Icon(Ph.plus, size: 17, color: cGreen),
                     SizedBox(width: 5),
                     Text('أضف طبقاً آخر',
                         style: TextStyle(
@@ -748,9 +732,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: cBorder)),
+                color: cTint, borderRadius: BorderRadius.circular(20)),
             child: TextField(
               controller: _note,
               maxLines: 3,
@@ -769,7 +751,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                 backgroundColor: cGreen,
                 minimumSize: const Size.fromHeight(54),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16))),
+                    borderRadius: BorderRadius.circular(28))),
             child: _busy
                 ? const SizedBox(
                     width: 20,
@@ -793,19 +775,15 @@ class _SubmitScreenState extends State<SubmitScreen> {
   Widget _label(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Row(children: [
-          Text(t,
-              style: const TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w700, color: cDark)),
+          Text(t, style: display(22)),
         ]),
       );
 
   Widget _input(TextEditingController c, String hint) => Container(
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
         decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: cBorder)),
+            color: cTint, borderRadius: BorderRadius.circular(20)),
         child: TextField(
           controller: c,
           textAlign: TextAlign.start,
@@ -841,31 +819,40 @@ class _SubmitScreenState extends State<SubmitScreen> {
         }).toList(),
       );
 
-  Widget _pills(List<String> keys, String sel, ValueChanged<String> onTap,
-          {Map<String, String>? labels}) =>
-      Row(
-          children: keys.map((k) {
-        final on = k == sel;
-        return Padding(
-          padding: const EdgeInsetsDirectional.only(end: 8),
-          child: GestureDetector(
-            onTap: () => onTap(k),
-            child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-              decoration: BoxDecoration(
-                  color: on ? cGreen : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: on ? cGreen : cBorder)),
-              child: Text(labels?[k] ?? k,
-                  style: TextStyle(
-                      color: on ? Colors.white : cDark,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600)),
+  Widget _typeTiles() => Row(children: [
+        for (final e in types.entries) ...[
+          if (e.key != types.keys.first) const SizedBox(width: 12),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _type = e.key),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                        color: _type == e.key ? cGreen : cBorder,
+                        width: _type == e.key ? 2 : 1)),
+                child: Column(children: [
+                  Image.asset(
+                      img(e.key == 'cafe'
+                          ? 'c_coffee'
+                          : e.key == 'bakery'
+                              ? 'c_bakery'
+                              : 'c_saudi'),
+                      width: 74,
+                      height: 74),
+                  Text(e.value,
+                      style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: _type == e.key ? cGreen : cDark)),
+                ]),
+              ),
             ),
           ),
-        );
-      }).toList());
+        ],
+      ]);
 }
 
 /// شاشة تحديد الموقع — بحث بالاسم أو دبوس يدوي
@@ -938,7 +925,7 @@ class _LocationPickerState extends State<LocationPicker> {
             child: Row(children: [
               IconButton(
                   onPressed: () => Navigator.pop(ctx),
-                  icon: const Icon(Icons.arrow_back_ios,
+                  icon: const Icon(Ph.arrowRight,
                       size: 18, color: cDark)),
               Expanded(
                 child: Container(
@@ -949,7 +936,7 @@ class _LocationPickerState extends State<LocationPicker> {
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: cBorder)),
                   child: Row(children: [
-                    const Icon(Icons.search, size: 19, color: cGreen),
+                    const Icon(Ph.magnifyingGlass, size: 19, color: cGreen),
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
@@ -1013,7 +1000,7 @@ class _LocationPickerState extends State<LocationPicker> {
                 child: Center(
                   child: Transform.translate(
                     offset: const Offset(0, -18),
-                    child: const Icon(Icons.location_on,
+                    child: const Icon(Ph.mapPinFill,
                         color: cGreen, size: 44),
                   ),
                 ),
@@ -1045,7 +1032,7 @@ class _LocationPickerState extends State<LocationPicker> {
                         return ListTile(
                           dense: true,
                           leading:
-                              const Icon(Icons.place_outlined, color: cGreen),
+                              const Icon(Ph.mapPin, color: cGreen),
                           title: Text('${h['name']}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1106,7 +1093,7 @@ class _LocationPickerState extends State<LocationPicker> {
                     backgroundColor: cGreen,
                     minimumSize: const Size.fromHeight(52),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15))),
+                        borderRadius: BorderRadius.circular(28))),
                 child: const Text('تأكيد الموقع',
                     style:
                         TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),

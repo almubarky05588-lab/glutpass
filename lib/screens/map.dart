@@ -7,7 +7,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../content.dart';
 import '../core.dart';
+import '../ph.dart';
 import 'details.dart';
+import 'search.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -168,7 +170,7 @@ class _MapScreenState extends State<MapScreen> {
     }
     _mc.fitCamera(CameraFit.bounds(
       bounds: LatLngBounds(LatLng(minLa, minLo), LatLng(maxLa, maxLo)),
-      padding: const EdgeInsets.fromLTRB(50, 120, 50, 240),
+      padding: const EdgeInsets.fromLTRB(50, 210, 50, 120),
     ));
   }
 
@@ -200,8 +202,8 @@ class _MapScreenState extends State<MapScreen> {
                 const Expanded(
                   child: Text('تصفية',
                       style: TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Lalezar', height: 1.25, fontSize: 24,
+                          fontWeight: FontWeight.w400,
                           color: cDark)),
                 ),
                 GestureDetector(
@@ -238,7 +240,7 @@ class _MapScreenState extends State<MapScreen> {
                           color: safe ? cGreen : cBorder,
                           width: safe ? 1.6 : 1)),
                   child: Row(children: [
-                    Icon(safe ? Icons.check_circle : Icons.circle_outlined,
+                    Icon(safe ? Ph.checkCircleFill : Ph.circle,
                         color: safe ? cGreen : cGrey, size: 21),
                     const SizedBox(width: 10),
                     Expanded(
@@ -310,7 +312,7 @@ class _MapScreenState extends State<MapScreen> {
                   style: FilledButton.styleFrom(
                       backgroundColor: cGreen,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15))),
+                          borderRadius: BorderRadius.circular(28))),
                   child: const Text('عرض النتائج',
                       style: TextStyle(
                           fontSize: 15.5, fontWeight: FontWeight.w700)),
@@ -335,6 +337,7 @@ class _MapScreenState extends State<MapScreen> {
       builder: (ctx, s) {
         final pins = s.data ?? [];
         final loading = s.connectionState == ConnectionState.waiting;
+        final top = MediaQuery.of(ctx).padding.top;
         return Stack(children: [
           FlutterMap(
             mapController: _mc,
@@ -385,9 +388,53 @@ class _MapScreenState extends State<MapScreen> {
             ],
           ),
 
+          // تدرّج أبيض يبقي ساعة الجوال مقروءة فوق الخريطة
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: top + 40,
+            child: const IgnorePointer(
+              child: DecoratedBox(
+                  decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xF2FFFFFF), Color(0x00FFFFFF)]))),
+            ),
+          ),
+          Positioned(
+            top: top + 8,
+            left: 16,
+            right: 16,
+            child: GestureDetector(
+              onTap: () => Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const SearchScreen())),
+              child: Container(
+                height: 54,
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(27),
+                    boxShadow: [
+                      BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.12),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4))
+                    ]),
+                child: const Row(children: [
+                  Icon(Ph.magnifyingGlass, size: 22, color: cDark),
+                  SizedBox(width: 10),
+                  Text('ابحث عن مطعم أو طبق',
+                      style: TextStyle(color: cGrey, fontSize: 14)),
+                ]),
+              ),
+            ),
+          ),
+
           // ── شريط الفلاتر: النوع + زر تصفية ──
           Positioned(
-            top: 10,
+            top: top + 72,
             right: 0,
             left: 0,
             child: SizedBox(
@@ -444,7 +491,7 @@ class _MapScreenState extends State<MapScreen> {
 
           if (_tilesFailed)
             Positioned(
-              top: 58,
+              top: top + 122,
               right: 12,
               left: 12,
               child: Container(
@@ -456,7 +503,7 @@ class _MapScreenState extends State<MapScreen> {
                   border: Border.all(color: cAmber.withValues(alpha: 0.35)),
                 ),
                 child: Row(children: [
-                  const Icon(Icons.wifi_off_rounded, color: cAmber, size: 18),
+                  const Icon(Ph.wifiSlash, color: cAmber, size: 18),
                   const SizedBox(width: 9),
                   const Expanded(
                     child: Text(
@@ -467,18 +514,18 @@ class _MapScreenState extends State<MapScreen> {
                   GestureDetector(
                     onTap: () => setState(() => _tilesFailed = false),
                     behavior: HitTestBehavior.opaque,
-                    child: const Icon(Icons.close, color: cAmber, size: 16),
+                    child: const Icon(Ph.x, color: cAmber, size: 16),
                   ),
                 ]),
               ),
             ),
 
           if (loading)
-            const Positioned(
-              top: 62,
+            Positioned(
+              top: top + 126,
               right: 0,
               left: 0,
-              child: Center(
+              child: const Center(
                 child: SizedBox(
                     width: 26,
                     height: 26,
@@ -497,7 +544,7 @@ class _MapScreenState extends State<MapScreen> {
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: cBorder)),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.filter_alt_off_outlined,
+                  const Icon(Ph.funnelX,
                       color: cGrey, size: 32),
                   const SizedBox(height: 12),
                   const Text('لا توجد أماكن بهذه التصفية',
@@ -538,7 +585,7 @@ class _MapScreenState extends State<MapScreen> {
 
           // زر تحديد موقعي — يرتفع فوق البطاقة عند ظهورها
           Positioned(
-            bottom: _sel == null ? 100 : 262,
+            bottom: _sel == null ? 30 : 236,
             left: 16,
             child: GestureDetector(
               onTap: () => _locate(),
@@ -565,8 +612,8 @@ class _MapScreenState extends State<MapScreen> {
                             color: cGreen, strokeWidth: 2.2))
                     : Icon(
                         _me == null
-                            ? Icons.my_location_outlined
-                            : Icons.my_location,
+                            ? Ph.crosshairSimple
+                            : Ph.crosshairSimpleFill,
                         color: cGreen,
                         size: 22),
               ),
@@ -586,7 +633,7 @@ class _MapScreenState extends State<MapScreen> {
 
           if (_sel != null)
             Positioned(
-                bottom: 92, right: 12, left: 12, child: _card(ctx, _sel!)),
+                bottom: 14, right: 12, left: 12, child: _card(ctx, _sel!)),
         ]);
       },
     );
@@ -614,7 +661,7 @@ class _MapScreenState extends State<MapScreen> {
           ],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.tune, size: 16, color: on ? Colors.white : cDark),
+          Icon(Ph.slidersHorizontal, size: 16, color: on ? Colors.white : cDark),
           const SizedBox(width: 5),
           Text('تصفية',
               style: TextStyle(
@@ -675,7 +722,7 @@ class _MapScreenState extends State<MapScreen> {
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           color: c,
-          shape: BoxShape.circle,
+          borderRadius: BorderRadius.circular(on ? 15 : 13),
           boxShadow: [
             BoxShadow(
                 color: Colors.black.withValues(alpha: 0.28),
@@ -683,16 +730,11 @@ class _MapScreenState extends State<MapScreen> {
                 offset: const Offset(0, 2))
           ],
         ),
-        child: Container(
-          decoration:
-              const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-          padding: const EdgeInsets.all(1.5),
-          child: PlaceAvatar(p.place, size: on ? 38 : 30),
-        ),
+        child: PlaceAvatar(p.place, size: on ? 42 : 34),
       ),
       Transform.translate(
         offset: const Offset(0, -3),
-        child: Icon(Icons.arrow_drop_down, color: c, size: 20),
+        child: Icon(Ph.caretDownFill, color: c, size: 20),
       ),
     ]);
   }
@@ -722,7 +764,7 @@ class _MapScreenState extends State<MapScreen> {
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
-          PlaceAvatar(pl, size: 56),
+          PlaceAvatar(pl, size: 76),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -734,8 +776,8 @@ class _MapScreenState extends State<MapScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Lalezar', height: 1.25, fontSize: 22,
+                              fontWeight: FontWeight.w400,
                               color: cDark)),
                     ),
                     if (pl.nameEn != null &&
@@ -758,15 +800,14 @@ class _MapScreenState extends State<MapScreen> {
                         style: const TextStyle(fontSize: 12, color: cGrey)),
                   ],
                   const SizedBox(height: 7),
-                  RatingRow(pl),
+                  Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [SafetyBadge(pl), RatingRow(pl)]),
                 ]),
           ),
         ]),
-        const SizedBox(height: 12),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: SafetyBadge(pl),
-        ),
         const SizedBox(height: 14),
         Row(children: [
           Expanded(
@@ -781,7 +822,7 @@ class _MapScreenState extends State<MapScreen> {
                 style: FilledButton.styleFrom(
                     backgroundColor: cGreen,
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14))),
+                        borderRadius: BorderRadius.circular(28))),
                 child: const Text('عرض التفاصيل',
                     style: TextStyle(
                         fontSize: 14.5, fontWeight: FontWeight.w700)),
@@ -798,7 +839,7 @@ class _MapScreenState extends State<MapScreen> {
                     foregroundColor: cGreen,
                     side: const BorderSide(color: cGreen, width: 1.4),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14))),
+                        borderRadius: BorderRadius.circular(28))),
                 child: const Text('الاتجاهات',
                     style: TextStyle(
                         fontSize: 14.5, fontWeight: FontWeight.w700)),

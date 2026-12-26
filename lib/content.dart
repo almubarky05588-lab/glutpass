@@ -20,6 +20,7 @@ class Content {
     'safety.separate_prep.label': 'آمن للسيلياك',
     'safety.shared_prep.label': 'تحقّق قبل الطلب',
     'safety.unknown.label': 'تحقّق قبل الطلب',
+    'safety.unverified.label': 'غير مؤكد — اسأل أولًا',
     'safety.low_sample_notice': 'تجارب قليلة — يحتاج تأكيد',
     'vote.question': 'هل كان آمناً عليك؟',
     'vote.option.safe': 'آمن تماماً، لا أعراض',

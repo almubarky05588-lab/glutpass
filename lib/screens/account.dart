@@ -4,9 +4,11 @@ import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core.dart';
+import '../ph.dart';
+import '../ui.dart';
 import '../push.dart';
 import 'details.dart';
-import 'onboarding.dart';
+import '../main.dart' show AboutScreen;
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -133,7 +135,7 @@ class _AccountScreenState extends State<AccountScreen> {
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text('استعادة كلمة المرور',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            style: TextStyle(fontFamily: 'Lalezar', height: 1.25, fontSize: 22, fontWeight: FontWeight.w400)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text(
               'اكتب بريدك المسجّل، وسيصلك رابط لتعيين كلمة مرور جديدة.',
@@ -319,7 +321,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   color: cBorder, borderRadius: BorderRadius.circular(2))),
           const SizedBox(height: 14),
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined, color: cGreen),
+            leading: const Icon(Ph.image, color: cGreen),
             title: const Text('اختيار من الصور',
                 style: TextStyle(fontSize: 14, color: cDark)),
             onTap: () {
@@ -328,7 +330,7 @@ class _AccountScreenState extends State<AccountScreen> {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.photo_camera_outlined, color: cGreen),
+            leading: const Icon(Ph.camera, color: cGreen),
             title: const Text('التقاط صورة',
                 style: TextStyle(fontSize: 14, color: cDark)),
             onTap: () {
@@ -338,7 +340,7 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
           if (_me?['avatar'] != null)
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: cAmber),
+              leading: const Icon(Ph.trash, color: cAmber),
               title: const Text('حذف الصورة',
                   style: TextStyle(fontSize: 14, color: cAmber)),
               onTap: () {
@@ -504,18 +506,18 @@ class _AccountScreenState extends State<AccountScreen> {
                   const SizedBox(height: 18),
                   const Text('اختر مدينتك',
                       style: TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Lalezar', height: 1.25, fontSize: 24,
+                          fontWeight: FontWeight.w400,
                           color: cDark)),
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
-                        color: cBg,
+                        color: cTint,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: cBorder)),
                     child: Row(children: [
-                      const Icon(Icons.search, size: 19, color: cGrey),
+                      const Icon(Ph.magnifyingGlass, size: 19, color: cGrey),
                       const SizedBox(width: 8),
                       Expanded(
                         child: TextField(
@@ -555,7 +557,7 @@ class _AccountScreenState extends State<AccountScreen> {
                               child: CircularProgressIndicator(
                                   color: cGreen, strokeWidth: 2.2))
                         else
-                          const Icon(Icons.my_location,
+                          const Icon(Ph.crosshairSimpleFill,
                               size: 18, color: cGreen),
                         const SizedBox(width: 9),
                         Text(
@@ -604,7 +606,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                               color: on ? cGreen : cDark)),
                                     ),
                                     if (on)
-                                      const Icon(Icons.check,
+                                      const Icon(Ph.check,
                                           size: 18, color: cGreen),
                                   ]),
                                 ),
@@ -626,7 +628,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       style: FilledButton.styleFrom(
                           backgroundColor: cGreen,
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14))),
+                              borderRadius: BorderRadius.circular(28))),
                       child: const Text('حفظ',
                           style: TextStyle(
                               fontSize: 15, fontWeight: FontWeight.w700)),
@@ -668,7 +670,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   : DecorationImage(
                       image: NetworkImage(url), fit: BoxFit.cover)),
           child: url == null
-              ? const Icon(Icons.person, color: Colors.white, size: 42)
+              ? const Icon(Ph.userFill, color: Colors.white, size: 42)
               : null,
         ),
         Positioned(
@@ -682,7 +684,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 color: Colors.white,
                 shape: BoxShape.circle,
                 border: Border.all(color: cBorder)),
-            child: const Icon(Icons.photo_camera_outlined,
+            child: const Icon(Ph.camera,
                 size: 16, color: cGreen),
           ),
         ),
@@ -690,28 +692,47 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
-  Widget _profile(BuildContext ctx) => ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const SizedBox(height: 16),
-          Center(child: _avatar()),
-          const SizedBox(height: 14),
+  Widget _profile(BuildContext ctx) {
+    final w = MediaQuery.of(ctx).size.width;
+    return HeroPage(heroHeight: w * .64, children: [
+      SizedBox(
+        height: w * .64 + 48,
+        child: Stack(alignment: Alignment.topCenter, children: [
+          LeafHero(
+              height: w * .64,
+              shade: true,
+              image: Image.asset(img('share'),
+                  fit: BoxFit.cover, alignment: const Alignment(0, -.7))),
+          Positioned(
+            bottom: 0,
+            child: Container(
+                padding: const EdgeInsets.all(5),
+                decoration: const BoxDecoration(
+                    color: Colors.white, shape: BoxShape.circle),
+                child: _avatar()),
+          ),
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 30),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(_me!['name'] as String,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 20, fontWeight: FontWeight.w700, color: cDark)),
-          const SizedBox(height: 4),
+              textAlign: TextAlign.center, style: display(28)),
           Text(_me!['email'] as String,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: cGrey)),
-          const SizedBox(height: 20),
-          Row(children: [
-            _stat('${_me!['votes']}', 'تصويت', onTap: () => _openActivity(0)),
-            const SizedBox(width: 10),
-            _stat('${_me!['subs']}', 'أضفتها', onTap: () => _openActivity(1)),
-            const SizedBox(width: 10),
-            _stat('${_saved.length}', 'محفوظة'),
-          ]),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+                color: cTint, borderRadius: BorderRadius.circular(24)),
+            child: Row(children: [
+              _stat('${_me!['votes']}', 'تصويت', onTap: () => _openActivity(0)),
+              _stat('${_me!['subs']}', 'أضفتها', onTap: () => _openActivity(1)),
+              _stat('${_saved.length}', 'محفوظة',
+                  onTap: () => shellTab.value = 2),
+            ]),
+          ),
           const SizedBox(height: 14),
           if (_me!['celiac'] == true)
             Container(
@@ -721,7 +742,7 @@ class _AccountScreenState extends State<AccountScreen> {
               child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.verified, color: cGreen, size: 16),
+                    Icon(Ph.sealCheckFill, color: cGreen, size: 16),
                     SizedBox(width: 6),
                     Flexible(
                       child: Text('مصاب بحساسية القمح — أصواتك بوزن مضاعف',
@@ -742,10 +763,10 @@ class _AccountScreenState extends State<AccountScreen> {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: cBorder)),
             child: Column(children: [
-              _tile(Icons.person_outline, 'الاسم',
+              _tile(Ph.user, 'الاسم',
                   _me!['name'] as String, _editName),
               _sep(),
-              _tile(Icons.mail_outline, 'البريد الإلكتروني',
+              _tile(Ph.envelopeSimple, 'البريد الإلكتروني',
                   _me!['email'] as String, _changeEmail),
               // صف الإشعارات يظهر فقط حين يفشل التسجيل — وإلا فهو ضجيج
               if (!Push.saved) ...[
@@ -759,71 +780,36 @@ class _AccountScreenState extends State<AccountScreen> {
             ]),
           ),
           const SizedBox(height: 24),
-          const Row(children: [
-            Text('أماكني المحفوظة',
-                style: TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w700, color: cDark)),
+          _link(Ph.info, 'عن التطبيق', () async {
+            await Navigator.push(
+                ctx, MaterialPageRoute(builder: (_) => const AboutScreen()));
+          }),
+          _link(Ph.signOut, 'تسجيل الخروج', _out, color: cRed),
+        ]),
+      ),
+    ]);
+  }
+
+  Widget _link(IconData ic, String t, VoidCallback tap,
+          {Color color = cGreen}) =>
+      InkWell(
+        onTap: tap,
+        child: Container(
+          height: 58,
+          decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: cBorder))),
+          child: Row(children: [
+            Icon(ic, size: 24, color: color),
+            const SizedBox(width: 14),
+            Expanded(
+                child: Text(t,
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: color == cRed ? cRed : cDark))),
+            const Icon(Ph.caretLeft, size: 18, color: cGrey),
           ]),
-          const SizedBox(height: 10),
-          if (_saved.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
-              child: Text('لم تحفظ أي مكان بعد — اضغط 🔖 في صفحة المطعم',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: cGrey, fontSize: 12)),
-            ),
-          ..._saved.map((p) => GestureDetector(
-                onTap: () async {
-                  await Navigator.push(ctx,
-                      MaterialPageRoute(builder: (_) => DetailsScreen(p)));
-                  _load();
-                },
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: cBorder)),
-                  child: Row(children: [
-                    PlaceAvatar(p, size: 44),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(p.nameAr,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: cDark)),
-                            Text('${p.cuisine ?? ''} · ${p.branch ?? ''}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontSize: 11, color: cGrey)),
-                          ]),
-                    ),
-                    const SizedBox(width: 8),
-                    SafetyBadge(p),
-                  ]),
-                ),
-              )),
-          const SizedBox(height: 20),
-          OutlinedButton(
-            onPressed: _out,
-            style: OutlinedButton.styleFrom(
-                foregroundColor: cAmber,
-                side: const BorderSide(color: cBorder),
-                minimumSize: const Size.fromHeight(50),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14))),
-            child: const Text('تسجيل الخروج'),
-          ),
-          const SizedBox(height: 90),
-        ],
+        ),
       );
 
   Widget _sep() =>
@@ -853,7 +839,7 @@ class _AccountScreenState extends State<AccountScreen> {
                             fontWeight: FontWeight.w600)),
                   ]),
             ),
-            const Icon(Icons.edit_outlined, size: 16, color: cGreen),
+            const Icon(Ph.pencilSimple, size: 16, color: cGreen),
           ]),
         ),
       );
@@ -865,7 +851,7 @@ class _AccountScreenState extends State<AccountScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           child: Row(children: [
-            const Icon(Icons.notifications_off, size: 19, color: cAmber),
+            const Icon(Ph.bellSlash, size: 19, color: cAmber),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -899,7 +885,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   child:
                       CircularProgressIndicator(color: cGreen, strokeWidth: 2))
             else
-              const Icon(Icons.refresh, size: 18, color: cGrey),
+              const Icon(Ph.arrowsClockwise, size: 18, color: cGrey),
           ]),
         ),
       );
@@ -939,14 +925,14 @@ class _AccountScreenState extends State<AccountScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Row(children: [
-              Icon(Icons.wc_outlined, size: 19, color: cGrey),
+              Icon(Ph.genderIntersex, size: 19, color: cGrey),
               SizedBox(width: 10),
               Text('الجنس', style: TextStyle(fontSize: 11, color: cGrey)),
             ]),
             const SizedBox(height: 8),
             Row(children: [
-              opt('male', 'ذكر', Icons.male),
-              opt('female', 'أنثى', Icons.female),
+              opt('male', 'ذكر', Ph.genderMale),
+              opt('female', 'أنثى', Ph.genderFemale),
             ]),
           ]),
     );
@@ -960,7 +946,7 @@ class _AccountScreenState extends State<AccountScreen> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         child: Row(children: [
-          const Icon(Icons.location_city_outlined, size: 19, color: cGrey),
+          const Icon(Ph.buildings, size: 19, color: cGrey),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -982,7 +968,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   color: cGreen,
                   fontWeight: FontWeight.w700)),
           const SizedBox(width: 6),
-          const Icon(Icons.arrow_forward_ios, size: 13, color: cGrey),
+          const Icon(Ph.caretLeft, size: 13, color: cGrey),
         ]),
       ),
     );
@@ -990,37 +976,12 @@ class _AccountScreenState extends State<AccountScreen> {
 
   /// البطاقة قابلة للضغط حين يكون لها قائمة تُفتح — وإلا فهي عرض فقط
   Widget _stat(String a, String b, {VoidCallback? onTap}) => Expanded(
-        child: GestureDetector(
+        child: InkWell(
           onTap: onTap,
-          behavior: HitTestBehavior.opaque,
-          child: Container(
-            height: 62,
-            decoration: BoxDecoration(
-                color: cSafeBg, borderRadius: BorderRadius.circular(14)),
-            child: Stack(children: [
-              Center(
-                child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(a,
-                          style: const TextStyle(
-                              color: cGreen,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700)),
-                      Text(b,
-                          style:
-                              const TextStyle(color: cGreen, fontSize: 11)),
-                    ]),
-              ),
-              if (onTap != null)
-                const PositionedDirectional(
-                  start: 7,
-                  top: 7,
-                  child: Icon(Icons.arrow_outward,
-                      size: 13, color: Color(0x66146C43)),
-                ),
-            ]),
-          ),
+          child: Column(children: [
+            Text(a, style: display(26, color: cGreen)),
+            Text(b, style: const TextStyle(color: cGrey, fontSize: 12)),
+          ]),
         ),
       );
 
@@ -1071,28 +1032,30 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
-  Widget _form() => ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const SizedBox(height: 20),
-          const Center(child: GlutMark(width: 44)),
-          const SizedBox(height: 12),
-          Text(_signup ? 'انضم إلى مجتمع GlutPass' : 'مرحباً بعودتك',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 21, fontWeight: FontWeight.w700, color: cDark)),
-          const SizedBox(height: 6),
+  Widget _form() {
+    final w = MediaQuery.of(context).size.width;
+    return HeroPage(heroHeight: w * .74, children: [
+      LeafHero(
+          height: w * .74,
+          image: Image.asset(img('hero'),
+              fit: BoxFit.cover, alignment: const Alignment(0, .62))),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(_signup ? 'انضم إلى مجتمع GlutPass' : 'مرحبًا بعودتك',
+              textAlign: TextAlign.center, style: display(34)),
+          const SizedBox(height: 4),
           Text(
               _signup
                   ? 'أنشئ حسابك وابدأ بالمساهمة خلال دقيقة'
                   : 'سجّل دخولك لمتابعة مساهماتك في المجتمع',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: cGrey)),
+              style: const TextStyle(fontSize: 14, color: cGrey)),
           const SizedBox(height: 22),
 
           // ── المزوّدون ──
-          _providerBtn('المتابعة عبر Apple', Icons.apple, Colors.white, cDark),
-          _providerBtn('المتابعة عبر Google', Icons.g_mobiledata, cDark,
+          _providerBtn('المتابعة عبر Apple', Ph.appleLogo, Colors.white, cDark),
+          _providerBtn('المتابعة عبر Google', Ph.googleLogo, cDark,
               Colors.white,
               border: cBorder),
           const SizedBox(height: 6),
@@ -1175,8 +1138,8 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: Row(children: [
                   Icon(
                       _celiac
-                          ? Icons.check_box
-                          : Icons.check_box_outline_blank,
+                          ? Ph.checkSquare
+                          : Ph.square,
                       color: _celiac ? cGreen : cGrey,
                       size: 20),
                   const SizedBox(width: 10),
@@ -1204,7 +1167,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 backgroundColor: cGreen,
                 minimumSize: const Size.fromHeight(52),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14))),
+                    borderRadius: BorderRadius.circular(28))),
             child: _busy
                 ? const SizedBox(
                     width: 20,
@@ -1234,9 +1197,15 @@ class _AccountScreenState extends State<AccountScreen> {
                 style: const TextStyle(
                     color: cGreen, fontSize: 14, fontWeight: FontWeight.w700)),
           ),
-          const SizedBox(height: 60),
-        ],
-      );
+          _link(Ph.info, 'عن التطبيق', () async {
+            await Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const AboutScreen()));
+          }),
+          const SizedBox(height: 40),
+        ]),
+      ),
+    ]);
+  }
 
   Widget _field(TextEditingController c, String label, String hint,
           {bool hide = false}) =>
@@ -1246,12 +1215,10 @@ class _AccountScreenState extends State<AccountScreen> {
                 fontSize: 13, fontWeight: FontWeight.w700, color: cDark)),
         const SizedBox(height: 6),
         Container(
-          height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
           decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: cBorder)),
+              color: cTint, borderRadius: BorderRadius.circular(20)),
           child: TextField(
             controller: c,
             obscureText: hide,
@@ -1371,27 +1338,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
       backgroundColor: cBg,
       body: SafeArea(
         child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
-            child: Row(children: [
-              SizedBox(
-                width: 44,
-                child: IconButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    icon: const Icon(Icons.arrow_back_ios,
-                        size: 18, color: cDark)),
-              ),
-              const Expanded(
-                child: Text('نشاطي',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: cDark)),
-              ),
-              const SizedBox(width: 44),
-            ]),
-          ),
+          const TopBar('نشاطي'),
           FutureBuilder<Map<String, dynamic>>(
             future: _f,
             builder: (ctx, s) {
@@ -1428,30 +1375,24 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
           onTap: () => setState(() => _tab = i),
           behavior: HitTestBehavior.opaque,
           child: Container(
-            height: 40,
+            height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: on ? Colors.white : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-              border: on ? Border.all(color: cBorder) : null,
-            ),
+                border: Border(
+                    bottom: BorderSide(
+                        color: on ? cGreen : cBorder, width: on ? 3 : 1))),
             child: Text(label,
                 style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                    color: on ? cDark : cGrey)),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: on ? cGreen : cGrey)),
           ),
         ),
       );
     }
 
-    return Container(
-      height: 48,
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-          color: const Color(0xFFEDF1ED),
-          borderRadius: BorderRadius.circular(14)),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(children: [
         seg(0, nv == 0 ? 'تصويتاتي' : 'تصويتاتي ($nv)'),
         seg(1, ns == 0 ? 'أضفتها' : 'أضفتها ($ns)'),
@@ -1477,7 +1418,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
 
   Widget _votesList(List votes) {
     if (votes.isEmpty) {
-      return _empty(Icons.how_to_vote_outlined,
+      return _empty(Ph.thumbsUp,
           'لم تصوّت بعد — شارك تجربتك مع أي مطعم أو طبق');
     }
     return ListView.builder(
@@ -1501,19 +1442,19 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
 
     final isSafe = exp == 'SAFE_NO_SYMPTOMS';
     final isMild = exp == 'MILD_SYMPTOMS';
-    final fg = isSafe ? cGreen : (isMild ? cAmber : const Color(0xFFC0392B));
+    final fg = isSafe ? cGreen : (isMild ? cAmber : cRed);
     final bg =
-        isSafe ? cSafeBg : (isMild ? cAmberBg : const Color(0xFFFBECEA));
+        isSafe ? cSafeBg : (isMild ? cAmberBg : cRedBg);
     final label = isSafe
         ? 'آمن — بلا أعراض'
         : isMild
             ? 'أعراض خفيفة'
             : 'غير آمن';
     final icon = isSafe
-        ? Icons.check_circle
+        ? Ph.checkCircleFill
         : isMild
-            ? Icons.warning_amber_rounded
-            : Icons.report_gmailerrorred;
+            ? Ph.warningFill
+            : Ph.warningCircleFill;
 
     return GestureDetector(
       onTap: () => _openPlace(p),
@@ -1535,7 +1476,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                     height: 48,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: cBg,
+                      color: cTint,
                       borderRadius: BorderRadius.circular(13),
                       border: Border.all(color: cBorder),
                       image: (dishImg != null && dishImg.trim().isNotEmpty)
@@ -1546,7 +1487,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                     ),
                     child: (dishImg != null && dishImg.trim().isNotEmpty)
                         ? null
-                        : const Icon(Icons.restaurant_menu,
+                        : const Icon(Ph.forkKnife,
                             color: cGrey, size: 20),
                   )
                 else
@@ -1577,8 +1518,8 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                 if (stars != null) ...[
                   const SizedBox(width: 6),
                   Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.star,
-                        size: 13, color: Color(0xFFF2B01E)),
+                    const Icon(Ph.starFill,
+                        size: 13, color: cGold),
                     const SizedBox(width: 3),
                     Text('$stars',
                         style: const TextStyle(
@@ -1626,8 +1567,8 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
 
   Widget _subsList(List subs) {
     if (subs.isEmpty) {
-      return _empty(Icons.add_location_alt_outlined,
-          'لم تضف مكاناً بعد — اضغط ➕ وأضف مكاناً جرّبته');
+      return _empty(Ph.mapPinPlus,
+          'لم تضف مكاناً بعد — اضغط زر الإضافة وأضف مكاناً جرّبته');
     }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
@@ -1655,25 +1596,25 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
         label = 'منشور';
         fg = cGreen;
         bg = cSafeBg;
-        icon = Icons.check_circle;
+        icon = Ph.checkCircleFill;
         break;
       case 'rejected':
         label = 'مرفوض';
-        fg = const Color(0xFFC0392B);
-        bg = const Color(0xFFFBECEA);
-        icon = Icons.cancel_outlined;
+        fg = cRed;
+        bg = cRedBg;
+        icon = Ph.xCircle;
         break;
       case 'archived':
         label = 'مؤرشف';
         fg = cGrey;
         bg = cBg;
-        icon = Icons.inventory_2_outlined;
+        icon = Ph.package;
         break;
       default:
         label = 'قيد المراجعة';
         fg = cAmber;
         bg = cAmberBg;
-        icon = Icons.schedule;
+        icon = Ph.clock;
     }
 
     return GestureDetector(
@@ -1701,7 +1642,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
             ),
             child: (logo != null && logo.trim().isNotEmpty)
                 ? null
-                : const Icon(Icons.storefront_outlined,
+                : const Icon(Ph.storefront,
                     color: cGrey, size: 22),
           ),
           const SizedBox(width: 11),
@@ -1743,7 +1684,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
           ),
           if (s['resulting_place_id'] != null) ...[
             const SizedBox(width: 6),
-            const Icon(Icons.arrow_forward_ios, size: 14, color: cGrey),
+            const Icon(Ph.caretLeft, size: 14, color: cGrey),
           ],
         ]),
       ),

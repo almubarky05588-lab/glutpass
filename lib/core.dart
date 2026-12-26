@@ -2,20 +2,26 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'content.dart';
+import 'ui.dart';
 
 const kUrl = 'https://sreabyhmxetaynqqhlwe.supabase.co';
 const kKey =
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyZWFieWhteGV0YXlucXFobHdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNzA3MjgsImV4cCI6MjEwMDg0NjcyOH0.a-5aEWl7FY9Q0CTK7AJVYvLCrW2MXNybfFFqh23xxN0';
 
-const cGreen = Color(0xFF146C43);
-const cDark = Color(0xFF152018);
-const cGrey = Color(0xFF9AA79E);
-const cBorder = Color(0xFFE5EAE5);
-const cBg = Color(0xFFF4F6F4);
-const cSafeBg = Color(0xFFE8F3E4);
-const cAmber = Color(0xFFC2770F);
-const cAmberBg = Color(0xFFFDF0E0);
-const cStar = Color(0xFFC7CFC9);
+const cGreen = Color(0xFF2B7A1C);
+const cLeaf = Color(0xFF5CA733);
+const cDark = Color(0xFF142010);
+const cGrey = Color(0xFF5D6959);
+const cBorder = Color(0xFFE3E9DE);
+const cBg = Color(0xFFFFFFFF);
+const cTint = Color(0xFFF1F6EC);
+const cSafeBg = Color(0xFFE4F3DC);
+const cAmber = Color(0xFFA85605);
+const cAmberBg = Color(0xFFFFF0D6);
+const cStar = Color(0xFFD5DDD0);
+const cGold = Color(0xFFF5A40B);
+const cRed = Color(0xFFC8231B);
+const cRedBg = Color(0xFFFDE7E4);
 
 /// المدن — تُدار من لوحة التحكم ويضيفها المستخدمون.
 ///
@@ -117,9 +123,35 @@ class Cities {
   }
 }
 
+/// شعارات المطاعم المضمّنة — تُستخدم حين لا يوجد شعار مرفوع للمكان
+const _brandLogos = <String, String>{
+  'البيك': 'albaik',
+  'هرفي': 'herfy',
+  'لوسين': 'lusin',
+  'بي إف تشانجز': 'pf-changs',
+  'شيك شاك': 'shake-shack',
+  'تكساس رود هاوس': 'texas-roadhouse',
+};
+
+/// ألوان وعبارات مستوى الأمان — مشتركة بين المكان والطبق
+class Safety {
+  final int level;
+  final String text;
+  final Color fg, bg;
+  const Safety._(this.level, this.text, this.fg, this.bg);
+
+  factory Safety.of(String s) => s == 'SEPARATE_PREP'
+      ? Safety._(4, Content.t('safety.separate_prep.label'), cGreen, cSafeBg)
+      : s == 'SHARED_PREP'
+          ? Safety._(2, Content.t('safety.shared_prep.label'), cAmber, cAmberBg)
+          : Safety._(
+              0, Content.t('safety.unverified.label'), cGrey, cTint);
+}
+
 class Place {
   final String id, nameAr, safety;
   final String? nameEn, cuisine, branch, note, logoLetter, logoColor, logoUrl;
+  final String? city, type;
   final double? pct;
   final int votes, dishes;
 
@@ -133,6 +165,8 @@ class Place {
         logoLetter = m['logo_letter'] as String?,
         logoColor = m['logo_color'] as String?,
         logoUrl = m['logo_url'] as String?,
+        city = m['city'] as String?,
+        type = m['place_type'] as String?,
         safety = m['effective_safety_status'] as String,
         pct = (m['safe_experience_pct'] as num?)?.toDouble(),
         votes = (m['safety_votes_count'] as num?)?.toInt() ?? 0,
@@ -140,30 +174,65 @@ class Place {
 
   static const cols =
       'id,name_ar,name_en,cuisine,branch_label,short_note,logo_letter,'
-      'logo_color,logo_url,effective_safety_status,safe_experience_pct,'
-      'safety_votes_count,dishes_count';
+      'logo_color,logo_url,city,place_type,effective_safety_status,'
+      'safe_experience_pct,safety_votes_count,dishes_count';
 
+  Safety get safe => Safety.of(safety);
   bool get isSafe => safety == 'SEPARATE_PREP';
+  String get badgeText => safe.text;
+  Color get badgeBg => safe.bg;
+  Color get badgeFg => safe.fg;
 
-  String get badgeText => isSafe
-      ? Content.t('safety.separate_prep.label')
-      : safety == 'SHARED_PREP'
-          ? Content.t('safety.shared_prep.label')
-          : Content.t('safety.unknown.label');
-
-  Color get badgeBg => isSafe ? cSafeBg : cAmberBg;
-  Color get badgeFg => isSafe ? cGreen : cAmber;
-  IconData get badgeIcon => isSafe ? Icons.check : Icons.info_outline;
-
-  String get safetyLine => pct == null
-      ? Content.t('safety.low_sample_notice')
-      : '${pct!.toStringAsFixed(0)}٪ بلا أعراض · $votes تجربة';
-
-  Color get avatarColor {
-    final h = logoColor?.replaceAll('#', '');
-    if (h == null || h.length != 6) return cGreen;
-    return Color(int.parse('FF$h', radix: 16));
+  /// نوع المطبخ والفرع، وإلا المدينة
+  String get subtitle {
+    final l = [cuisine, branch]
+        .whereType<String>()
+        .where((e) => e.trim().isNotEmpty)
+        .toList();
+    if (l.isEmpty && city != null) l.add(city!);
+    return l.join(' · ');
   }
+
+  String get searchText => [nameAr, nameEn, cuisine, note]
+      .whereType<String>()
+      .join(' ')
+      .toLowerCase();
+
+  /// النسبة حين تكفي التجارب، وإلا عددها
+  String get proof =>
+      pct == null ? votesText(votes) : '${pct!.toStringAsFixed(0)}% بلا أعراض';
+
+  /// الشعار المرفوع أولاً، ثم المضمّن في التطبيق
+  ImageProvider? get logo {
+    final u = logoUrl?.trim();
+    if (u != null && u.isNotEmpty) return NetworkImage(u);
+    final b = _brandLogos[nameAr.trim()];
+    return b == null ? null : AssetImage('assets/logos/$b.png');
+  }
+}
+
+/// شارة الأمان — الورقات الممتلئة تعبّر عن المستوى والنص يشرحه
+class SafetyTag extends StatelessWidget {
+  final Safety s;
+  const SafetyTag(this.s, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration:
+            BoxDecoration(color: s.bg, borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          GlutMark(width: 13, color: s.fg, level: s.level),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(s.text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    color: s.fg, fontSize: 12, fontWeight: FontWeight.w500)),
+          ),
+        ]),
+      );
 }
 
 class SafetyBadge extends StatelessWidget {
@@ -171,27 +240,7 @@ class SafetyBadge extends StatelessWidget {
   const SafetyBadge(this.place, {super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-          color: place.badgeBg, borderRadius: BorderRadius.circular(13)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(place.badgeIcon, color: place.badgeFg, size: 12),
-          const SizedBox(width: 4),
-          Text(place.badgeText,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  color: place.badgeFg,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SafetyTag(place.safe);
 }
 
 class RatingRow extends StatelessWidget {
@@ -199,31 +248,13 @@ class RatingRow extends StatelessWidget {
   const RatingRow(this.place, {super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: Text(place.safetyLine,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: place.badgeFg)),
-        ),
-        const SizedBox(width: 6),
-        ...List.generate(
-            5,
-            (_) => const Padding(
-                  padding: EdgeInsetsDirectional.only(end: 1),
-                  child: Icon(Icons.star, size: 10, color: cStar),
-                )),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Text(place.proof,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: 12, color: cGrey));
 }
 
+/// شعار المطعم في مربع مستدير، أو صورة نوع الأكل حين لا يوجد شعار
 class PlaceAvatar extends StatelessWidget {
   final Place place;
   final double size;
@@ -231,30 +262,26 @@ class PlaceAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final url = place.logoUrl;
-    if (url != null && url.trim().isNotEmpty) {
-      return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: cBg,
-          border: Border.all(color: cBorder),
-          image: DecorationImage(image: NetworkImage(url), fit: BoxFit.cover),
-        ),
-      );
-    }
+    final l = place.logo;
+    Widget art() => catArt(catOf(place.searchText, place.type), size);
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration:
-          BoxDecoration(color: place.avatarColor, shape: BoxShape.circle),
-      child: Text(place.logoLetter ?? '؟',
-          style: TextStyle(
-              color: Colors.white,
-              fontSize: size * 0.42,
-              fontWeight: FontWeight.w700)),
+      clipBehavior: Clip.antiAlias,
+      foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(size * .24),
+          border: Border.all(color: cBorder)),
+      decoration: BoxDecoration(
+          color: Colors.white, borderRadius: BorderRadius.circular(size * .24)),
+      child: l == null
+          ? art()
+          : Image(
+              image: l,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => art()),
     );
   }
 }

@@ -1,7 +1,7 @@
 name: glutpass
 description: "GlutPass"
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+1
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -12,7 +12,6 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   supabase_flutter: ^2.5.0
-  google_fonts: ^6.2.1
   image_picker: ^1.1.2
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
@@ -33,6 +32,27 @@ flutter:
   # فتطابق الصورة الثابتة بكسلاً ببكسل بلا أي قفزة
   assets:
     - assets/brand/
+    - assets/img/
+    - assets/logos/
+  fonts:
+    - family: ReadexPro
+      fonts:
+        - asset: assets/fonts/ReadexPro_400Regular.ttf
+        - asset: assets/fonts/ReadexPro_500Medium.ttf
+          weight: 500
+        - asset: assets/fonts/ReadexPro_600SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/ReadexPro_700Bold.ttf
+          weight: 700
+    - family: Lalezar
+      fonts:
+        - asset: assets/fonts/Lalezar_400Regular.ttf
+    - family: Ph
+      fonts:
+        - asset: assets/fonts/Phosphor.ttf
+    - family: PhFill
+      fonts:
+        - asset: assets/fonts/Phosphor-Fill.ttf
 
 flutter_launcher_icons:
   ios: true

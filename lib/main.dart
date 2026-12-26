@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'core.dart';
+import 'ph.dart';
+import 'ui.dart';
 import 'content.dart';
 import 'push.dart';
 import 'screens/home.dart';
 import 'screens/account.dart';
+import 'screens/saved.dart';
 import 'screens/submit.dart';
 import 'screens/map.dart';
 import 'screens/onboarding.dart';
@@ -44,7 +47,30 @@ class _AppState extends State<App> {
 
   @override
   Widget build(BuildContext ctx) {
-    final b = ThemeData(useMaterial3: true, scaffoldBackgroundColor: cBg);
+    final b = ThemeData(
+      useMaterial3: true,
+      fontFamily: 'ReadexPro',
+      scaffoldBackgroundColor: cBg,
+      colorScheme: ColorScheme.fromSeed(
+          seedColor: cGreen, primary: cGreen, surface: Colors.white),
+      appBarTheme:
+          const AppBarTheme(systemOverlayStyle: SystemUiOverlayStyle.dark),
+      bottomSheetTheme: const BottomSheetThemeData(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)))),
+      filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+              backgroundColor: cGreen,
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(56),
+              textStyle: const TextStyle(
+                  fontFamily: 'ReadexPro',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600),
+              shape: const StadiumBorder())),
+    );
     return MaterialApp(
       title: 'GlutPass',
       debugShowCheckedModeBanner: false,
@@ -55,9 +81,10 @@ class _AppState extends State<App> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: b.copyWith(textTheme: GoogleFonts.tajawalTextTheme(b.textTheme)),
-      builder: (_, c) =>
-          Directionality(textDirection: TextDirection.rtl, child: c!),
+      theme: b,
+      builder: (_, c) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.dark,
+          child: Directionality(textDirection: TextDirection.rtl, child: c!)),
       home: _onboarding
           ? OnboardingScreen(
               onFinish: () => setState(() => _onboarding = false))
@@ -73,62 +100,75 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
-  int _i = 0;
-
   @override
-  Widget build(BuildContext ctx) {
-    return Scaffold(
-      backgroundColor: cBg,
-      body: SafeArea(
-        bottom: false,
-        child: IndexedStack(index: _i, children: const [
-          HomeScreen(),
-          MapScreen(),
-          AccountScreen(),
-          AboutScreen(),
-        ]),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => Navigator.push(
-            ctx, MaterialPageRoute(builder: (_) => const SubmitScreen())),
-        backgroundColor: cGreen,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add, color: Colors.white, size: 30),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: BottomAppBar(
-        color: Colors.white,
-        height: 66,
-        padding: EdgeInsets.zero,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _tab(0, Icons.home_outlined, 'الرئيسية'),
-            _tab(1, Icons.map_outlined, 'الخريطة'),
-            const SizedBox(width: 50),
-            _tab(2, Icons.person_outline, 'حسابي'),
-            _tab(3, Icons.info_outline, 'عن التطبيق'),
-          ],
+  Widget build(BuildContext ctx) => ValueListenableBuilder<int>(
+        valueListenable: shellTab,
+        builder: (_, i, __) => Scaffold(
+          backgroundColor: cBg,
+          body: IndexedStack(index: i, children: const [
+            HomeScreen(),
+            MapScreen(),
+            SavedScreen(),
+            AccountScreen(),
+          ]),
+          bottomNavigationBar: Container(
+            decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(top: BorderSide(color: cBorder))),
+            padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).padding.bottom * .6),
+            child: SizedBox(
+              height: 66,
+              child: Row(children: [
+                _tab(i, 0, Ph.house, Ph.houseFill, 'الرئيسية'),
+                _tab(i, 1, Ph.mapTrifold, Ph.mapTrifoldFill, 'الخريطة'),
+                Expanded(
+                  child: Center(
+                    child: Semantics(
+                      button: true,
+                      label: 'أضف مكان',
+                      child: Material(
+                        color: cGreen,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => Navigator.push(
+                              ctx,
+                              MaterialPageRoute(
+                                  builder: (_) => const SubmitScreen())),
+                          child: const SizedBox(
+                              width: 54,
+                              height: 54,
+                              child: Icon(Ph.plus,
+                                  color: Colors.white, size: 26)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                _tab(i, 2, Ph.bookmarkSimple, Ph.bookmarkSimpleFill,
+                    'المحفوظة'),
+                _tab(i, 3, Ph.user, Ph.userFill, 'حسابي'),
+              ]),
+            ),
+          ),
         ),
-      ),
-    );
-  }
+      );
 
-  Widget _tab(int i, IconData ic, String t) {
-    final on = _i == i;
-    return GestureDetector(
-      onTap: () => setState(() => _i = i),
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 66,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(ic, size: 21, color: on ? cGreen : cGrey),
-          const SizedBox(height: 3),
+  Widget _tab(int cur, int i, IconData ic, IconData fill, String t) {
+    final on = cur == i;
+    return Expanded(
+      child: InkWell(
+        onTap: () => shellTab.value = i,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(on ? fill : ic, size: 26, color: on ? cGreen : cGrey),
+          const SizedBox(height: 2),
           Text(t,
+              maxLines: 1,
               style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 11.5,
                   color: on ? cGreen : cGrey,
-                  fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
+                  fontWeight: FontWeight.w500)),
         ]),
       ),
     );
@@ -147,27 +187,7 @@ class LegalScreen extends StatelessWidget {
       backgroundColor: cBg,
       body: SafeArea(
         child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-            child: Row(children: [
-              SizedBox(
-                  width: 40,
-                  child: IconButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      icon: const Icon(Icons.arrow_back_ios,
-                          size: 18, color: cDark))),
-              Expanded(
-                  child: Text(title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: cDark))),
-              const SizedBox(width: 40),
-            ]),
-          ),
+          TopBar(title),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
@@ -175,9 +195,7 @@ class LegalScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: cBorder)),
+                      color: cTint, borderRadius: BorderRadius.circular(24)),
                   child: Text(
                       body.trim().isEmpty ? 'لم يُنشر هذا النص بعد.' : body,
                       textAlign: TextAlign.start,
@@ -247,7 +265,7 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 18),
             const Text('تواصل مع الفريق',
                 style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w700, color: cDark)),
+                    fontFamily: 'Lalezar', height: 1.25, fontSize: 23, fontWeight: FontWeight.w400, color: cDark)),
             const SizedBox(height: 8),
             Text(Content.t('contact.body'),
                 textAlign: TextAlign.center,
@@ -255,7 +273,7 @@ class AboutScreen extends StatelessWidget {
                     fontSize: 13, color: cGrey, height: 1.7)),
             const SizedBox(height: 18),
             if (wa.isNotEmpty)
-              _sheetRow(sctx, Icons.chat_bubble_outline, 'واتساب', () {
+              _sheetRow(sctx, Ph.whatsappLogo, 'واتساب', () {
                 Navigator.pop(sctx);
                 _open(
                     ctx,
@@ -264,7 +282,7 @@ class AboutScreen extends StatelessWidget {
                     'واتساب غير مثبّت على جهازك');
               }),
             if (email.isNotEmpty)
-              _sheetRow(sctx, Icons.mail_outline, 'البريد الإلكتروني', () {
+              _sheetRow(sctx, Ph.envelopeSimple, 'البريد الإلكتروني', () {
                 Navigator.pop(sctx);
                 _open(
                     ctx,
@@ -293,7 +311,7 @@ class AboutScreen extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             decoration: BoxDecoration(
-                color: cBg,
+                color: cTint,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: cBorder)),
             child: Row(children: [
@@ -313,49 +331,33 @@ class AboutScreen extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                         color: cDark)),
               ),
-              const Icon(Icons.arrow_forward_ios, size: 14, color: cGrey),
+              const Icon(Ph.caretLeft, size: 14, color: cGrey),
             ]),
           ),
         ),
       );
 
   /// صف في القائمة — الأيقونة يميناً والسهم يساراً كما في التصميم
-  Widget _row(IconData ic, String label, VoidCallback tap) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            onTap: tap,
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: cBorder)),
-              child: Row(children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                      color: cSafeBg, borderRadius: BorderRadius.circular(11)),
-                  child: Icon(ic, size: 18, color: cGreen),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: cDark)),
-                ),
-                const Icon(Icons.arrow_forward_ios, size: 14, color: cGrey),
-              ]),
+  Widget _row(IconData ic, String label, VoidCallback tap) => InkWell(
+        onTap: tap,
+        child: Container(
+          height: 60,
+          decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: cBorder))),
+          child: Row(children: [
+            Icon(ic, size: 24, color: cGreen),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: cDark)),
             ),
-          ),
+            const Icon(Ph.caretLeft, size: 18, color: cGrey),
+          ]),
         ),
       );
 
@@ -363,54 +365,47 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext ctx) {
     final privacy = Content.t('legal.privacy').split('\n').first.trim();
     final terms = Content.t('legal.terms').split('\n').first.trim();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 30, 20, 110),
-      children: [
-        Center(
-          child: Container(
-            width: 88,
-            height: 88,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: cBorder)),
-            child: const GlutMark(width: 46),
-          ),
-        ),
+    return Scaffold(
+      backgroundColor: cBg,
+      body: SafeArea(
+        bottom: false,
+        child: Column(children: [
+          const TopBar('عن التطبيق'),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 40),
+              children: [
+        const Center(child: GlutMark(width: 84)),
+        const SizedBox(height: 12),
+        Text('GlutPass', textAlign: TextAlign.center, style: display(34)),
+        const Text('الإصدار 1.1.0',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: cGrey)),
         const SizedBox(height: 14),
-        const Text('GlutPass',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                fontSize: 24, fontWeight: FontWeight.w700, color: cGreen)),
-        const SizedBox(height: 3),
-        const Text('الإصدار ١٫٠٫٠',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11.5, color: cGrey)),
-        const SizedBox(height: 20),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-              color: cSafeBg, borderRadius: BorderRadius.circular(18)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(Content.t('about.body'),
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 13.5, color: Color(0xFF25402F), height: 1.95)),
+              style: const TextStyle(fontSize: 14, color: cDark, height: 1.8)),
         ),
-        const SizedBox(height: 20),
-        _row(Icons.star_outline, 'قيّم التطبيق في المتجر', () => _rate(ctx)),
-        _row(Icons.description_outlined,
+        const SizedBox(height: 26),
+        _row(Ph.star, 'قيّم التطبيق في المتجر', () => _rate(ctx)),
+        _row(Ph.shieldCheck,
             privacy.isEmpty ? 'سياسة الخصوصية' : privacy,
             () => _legal(ctx, 'legal.privacy', 'legal.privacy.body')),
-        _row(Icons.description_outlined,
+        _row(Ph.fileText,
             terms.isEmpty ? 'شروط الاستخدام' : terms,
             () => _legal(ctx, 'legal.terms', 'legal.terms.body')),
-        _row(Icons.phone_outlined, 'تواصل مع الفريق', () => _contact(ctx)),
+        _row(Ph.whatsappLogo, 'تواصل مع الفريق', () => _contact(ctx)),
         const SizedBox(height: 22),
         const Text('صُنع بحب لمجتمع السيلياك في السعودية',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: cGrey)),
-      ],
+              ],
+            ),
+          ),
+        ]),
+      ),
     );
   }
 }
