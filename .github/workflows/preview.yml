@@ -5,6 +5,25 @@ on:
 permissions:
   contents: write
 jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, cache: true}
+      - run: |
+          mkdir -p /tmp/o /tmp/k; python3 .github/web.py; cp -r lib pubspec.yaml /tmp/k/
+          flutter create --platforms=web --org com.glutpass --project-name glutpass . > /dev/null
+          rm -rf lib test pubspec.yaml && cp -r /tmp/k/lib /tmp/k/pubspec.yaml .
+          flutter build web --release > /tmp/o/build.txt 2>&1 || true
+          (cd build/web && python3 -m http.server 8080 > /dev/null 2>&1 &)
+          cd /tmp && npm init -y > /dev/null && npm i playwright > /dev/null && npx playwright install --with-deps chromium > /dev/null 2>&1
+          cp $GITHUB_WORKSPACE/.github/shots.js . && node shots.js > /tmp/o/shots.txt 2>&1 || true
+      - if: always()
+        run: |
+          cd /tmp/o && git init -q && echo "$GITHUB_SHA" > sha && git add . && git -c user.name=ci -c user.email=ci@local commit -qm out
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/v2-preview
   sim:
     runs-on: macos-latest
     timeout-minutes: 45
@@ -138,9 +157,7 @@ jobs:
           xcrun simctl status_bar $D override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4 || true
           run() { xcrun simctl terminate $D com.glutpass.glutpass 2>/dev/null || true; echo "$2 $3" > /private/tmp/glut_shot; xcrun simctl launch $D com.glutpass.glutpass; sleep $4; xcrun simctl io $D screenshot --type=png /tmp/o/$1.png; }
           run warm home 0 90
-          run home home 0 18; run home2 home 1180 18; run burger catburger 0 18; run asian catasian 0 18
-          run place place 0 20; run place2 place 420 20; run vote vote 0 18; run add add 0 18; run login login 0 18
-          run wheel wheel 0 18; run map map 0 28; run mapcard mapcard 0 32
+          run map map 0 28; run mapcard mapcard 0 32
           xcrun simctl spawn $D log show --last 3m --predicate 'process == "Runner"' 2>/dev/null | grep -iE "google|flutter|exception" | tail -40 | sed -E 's/AIza[A-Za-z0-9_-]+/KEY/g' > /tmp/o/log.txt || true
           xcrun simctl terminate $D com.glutpass.glutpass || true
       - name: Publish
