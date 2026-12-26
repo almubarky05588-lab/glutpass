@@ -10,6 +10,14 @@ on:
       - 'scripts/**'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+# بناء واحد في كل مرة — حتى ما يلغي بناءٌ شهادةَ الثاني
+concurrency:
+  group: ios-build
+  cancel-in-progress: false
+
 jobs:
   ios:
     runs-on: macos-latest
@@ -190,13 +198,10 @@ jobs:
                   issuer_id: ENV["ASC_ISSUER_ID"],
                   filepath: key_path
                 )
-                all = Spaceship::ConnectAPI::Certificate.all
-                UI.important("إجمالي الشهادات: #{all.count}")
-                all.each { |c| UI.important("  #{c.id} — نوع: #{c.certificate_type}") }
-                old = all.select do |c|
-                  ["IOS_DISTRIBUTION", "DISTRIBUTION"].include?(c.certificate_type.to_s)
-                end
-                UI.important("شهادات توزيع قديمة: #{old.count}")
+                # نحذف شهادة البناء السابق لهذا التطبيق فقط — شهادات باقي التطبيقات لا تُلمس
+                mine = File.exist?(ENV["CERT_STATE"]) ? File.read(ENV["CERT_STATE"]).split : []
+                old = Spaceship::ConnectAPI::Certificate.all.select { |c| mine.include?(c.id) }
+                UI.important("شهادات سابقة لهذا التطبيق: #{old.count}")
                 old.each do |c|
                   begin
                     c.delete!
@@ -227,6 +232,7 @@ jobs:
                 keychain_path: File.expand_path("~/Library/Keychains/build.keychain-db"),
                 keychain_password: "temp1234"
               )
+              File.write(ENV["CERT_STATE"], lane_context[SharedValues::CERT_CERTIFICATE_ID].to_s)
 
               sigh(
                 app_identifier: ENV["BUNDLE_ID"],
@@ -266,11 +272,25 @@ jobs:
           end
           RUBY
 
+      - name: Load previous certificate id
+        run: |
+          git fetch -q --depth 1 origin ci-cert && git show FETCH_HEAD:cert_id > "$RUNNER_TEMP/cert_id" || true
+          echo "CERT_STATE=$RUNNER_TEMP/cert_id" >> "$GITHUB_ENV"
+
       - name: Run fastlane
         working-directory: ios
         run: |
           gem install fastlane --no-document
           fastlane beta
+
+      - name: Save certificate id
+        if: always()
+        run: |
+          [ -s "$RUNNER_TEMP/cert_id" ] || exit 0
+          mkdir "$RUNNER_TEMP/state" && cd "$RUNNER_TEMP/state" && git init -q
+          cp "$RUNNER_TEMP/cert_id" cert_id && git add cert_id
+          git -c user.name=ci -c user.email=ci@local commit -qm "cert id"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-cert
 
       - name: Done
         run: echo "رُفع إلى TestFlight"
