@@ -51,6 +51,12 @@ jobs:
       - name: Patch Info.plist
         run: |
           PL=ios/Runner/Info.plist
+          G=897505460808-03t9u56m3arogsh64rc4us8mc2a2r49c
+          /usr/libexec/PlistBuddy -c "Add :GIDClientID string $G.apps.googleusercontent.com" "$PL"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PL" || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$PL"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PL"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string com.googleusercontent.apps.$G" "$PL"
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PL" \
             || /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$PL"
           /usr/libexec/PlistBuddy -c "Add :CFBundleLocalizations array" "$PL" || true
@@ -82,6 +88,8 @@ jobs:
           fi
           /usr/libexec/PlistBuddy -c "Add :aps-environment string production" "$ENT" \
             || /usr/libexec/PlistBuddy -c "Set :aps-environment production" "$ENT"
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.applesignin array" "$ENT"
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.applesignin:0 string Default" "$ENT"
           /usr/libexec/PlistBuddy -c "Print" "$ENT"
           python3 - <<'PY'
           import pathlib
@@ -214,6 +222,17 @@ jobs:
               rescue => e
                 UI.important("!!! فشل التنظيف كلياً: #{e.class} — #{e.message}")
                 UI.important(e.backtrace.first(5).join("\n")) if e.backtrace
+              end
+
+              # الدخول بـ Apple يحتاج تفعيله على معرّف التطبيق قبل إصدار ملف التوقيع
+              app = Spaceship::ConnectAPI::BundleId.find(ENV["BUNDLE_ID"])
+              caps = app.get_capabilities.map(&:capability_type)
+              unless caps.include?("APPLE_ID_AUTH")
+                app.create_capability("APPLE_ID_AUTH", settings: [{
+                  key: "APPLE_ID_AUTH_APP_CONSENT",
+                  options: [{ key: "PRIMARY_APP_CONSENT" }]
+                }])
+                UI.important("فُعّل الدخول بـ Apple على #{ENV["BUNDLE_ID"]}")
               end
 
               create_keychain(

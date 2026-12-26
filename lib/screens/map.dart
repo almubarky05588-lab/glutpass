@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../content.dart';
 import '../core.dart';
 import '../ph.dart';
+import '../ui.dart';
 import 'details.dart';
 import 'search.dart';
 
@@ -272,32 +273,7 @@ class _MapScreenState extends State<MapScreen> {
                         color: cDark)),
               ]),
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: ['الكل', ...Cities.all].map((c) {
-                  final on = c == city;
-                  return GestureDetector(
-                    onTap: () => setS(() => city = c),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 9),
-                      decoration: BoxDecoration(
-                          color: on ? cGreen : Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border:
-                              Border.all(color: on ? cGreen : cBorder)),
-                      child: Text(c,
-                          style: TextStyle(
-                              color: on ? Colors.white : cDark,
-                              fontSize: 13,
-                              fontWeight: on
-                                  ? FontWeight.w700
-                                  : FontWeight.w500)),
-                    ),
-                  );
-                }).toList(),
-              ),
+              CityField(city, (c) => setS(() => city = c), withAll: true),
               const SizedBox(height: 26),
               SizedBox(
                 width: double.infinity,

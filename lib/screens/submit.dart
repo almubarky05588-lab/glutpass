@@ -648,7 +648,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
             ),
           ]),
           const SizedBox(height: 8),
-          _cityWrap(),
+          CityField(_city, (c) => setState(() => _city = c)),
           const SizedBox(height: 16),
           _label('نوع المكان'),
           _typeTiles(),
@@ -793,30 +793,6 @@ class _SubmitScreenState extends State<SubmitScreen> {
               hintStyle: const TextStyle(color: cGrey, fontSize: 13)),
           style: const TextStyle(fontSize: 15, color: cDark),
         ),
-      );
-
-  Widget _cityWrap() => Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: Cities.all.map((c) {
-          final on = c == _city;
-          return GestureDetector(
-            onTap: () => setState(() => _city = c),
-            child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-              decoration: BoxDecoration(
-                  color: on ? cGreen : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: on ? cGreen : cBorder)),
-              child: Text(c,
-                  style: TextStyle(
-                      color: on ? Colors.white : cDark,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600)),
-            ),
-          );
-        }).toList(),
       );
 
   Widget _typeTiles() => Row(children: [

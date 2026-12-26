@@ -525,3 +525,113 @@ class PillChip extends StatelessWidget {
         ),
       );
 }
+
+/// عجلة اختيار المدينة — تفتح من الأسفل وترجع المدينة المختارة
+Future<String?> pickCity(BuildContext context, String current,
+    {bool withAll = false}) {
+  final list = [if (withAll) 'الكل', ...Cities.all];
+  var i = list.indexOf(current);
+  if (i < 0) i = 0;
+  final ctl = FixedExtentScrollController(initialItem: i);
+  return showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    builder: (sctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+        child: StatefulBuilder(
+          builder: (sctx, setS) => Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                    color: cBorder, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(height: 14),
+            Text('اختر المدينة', style: display(26)),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 220,
+              child: Stack(alignment: Alignment.center, children: [
+                Container(
+                    height: 48,
+                    decoration: BoxDecoration(
+                        color: cTint, borderRadius: BorderRadius.circular(18))),
+                ListWheelScrollView.useDelegate(
+                  controller: ctl,
+                  itemExtent: 48,
+                  diameterRatio: 1.7,
+                  physics: const FixedExtentScrollPhysics(),
+                  onSelectedItemChanged: (v) {
+                    HapticFeedback.selectionClick();
+                    setS(() => i = v);
+                  },
+                  childDelegate: ListWheelChildBuilderDelegate(
+                    childCount: list.length,
+                    builder: (_, k) => GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => ctl.animateToItem(k,
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut),
+                      child: Center(
+                        child: Text(
+                            list[k] == 'الكل' ? 'كل المدن' : list[k],
+                            style: TextStyle(
+                                fontSize: k == i ? 20 : 17,
+                                fontWeight:
+                                    k == i ? FontWeight.w600 : FontWeight.w400,
+                                color: k == i ? cGreen : cGrey)),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                  onPressed: () => Navigator.pop(sctx, list[i]),
+                  child: const Text('تم')),
+            ),
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
+/// حقل المدينة: سطر واحد يفتح العجلة
+class CityField extends StatelessWidget {
+  final String city;
+  final bool withAll;
+  final ValueChanged<String> onChanged;
+  const CityField(this.city, this.onChanged, {super.key, this.withAll = false});
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: () async {
+          FocusScope.of(context).unfocus();
+          final c = await pickCity(context, city, withAll: withAll);
+          if (c != null) onChanged(c);
+        },
+        child: Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          decoration: BoxDecoration(
+              color: cTint, borderRadius: BorderRadius.circular(20)),
+          child: Row(children: [
+            const Icon(Ph.mapPin, size: 21, color: cGreen),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(city == 'الكل' ? 'كل المدن' : city,
+                    style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: cDark))),
+            const Icon(Ph.caretDown, size: 18, color: cGrey),
+          ]),
+        ),
+      );
+}

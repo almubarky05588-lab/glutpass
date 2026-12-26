@@ -71,5 +71,6 @@ class Ph {
   static const IconData mapPinFill = IconData(0xe316, fontFamily: 'PhFill');
   static const IconData navigationArrowFill = IconData(0xeade, fontFamily: 'PhFill');
   static const IconData crosshairSimpleFill = IconData(0xe1d8, fontFamily: 'PhFill');
+  static const IconData appleLogoFill = IconData(0xe516, fontFamily: 'PhFill');
   static const IconData caretDownFill = IconData(0xe136, fontFamily: 'PhFill');
 }
