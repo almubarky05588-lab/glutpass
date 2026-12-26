@@ -1,6 +1,6 @@
-"""ربط أحدث نسخة صالحة بمجموعة الاختبار في التطبيقات السبعة.
+"""إرسال دعوات TestFlight مباشرة للمختبر في التطبيقات السبعة.
 
-إضافة فقط — لا حذف.
+إرسال فقط — لا حذف ولا تعديل.
 """
 import os
 import sys
@@ -16,14 +16,16 @@ except ImportError:
 
 API = "https://api.appstoreconnect.apple.com/v1"
 EMAIL = "napil_ksa1@hotmail.com"
-KEYS = [
-    "com.glutpass.glutpass",
-    "sa.almubarky.qitaat",
-    "sa.almubarky.bronz",
-    "sa.almubarky.albayan",
-    "fenaa", "فناء",
-    "sa.almubarky.saed",
-    "wassl", "وصل",
+
+# بالترتيب: برونز أولاً
+ORDER = [
+    ("برونز", ["sa.almubarky.bronz", "برونز"]),
+    ("وصل", ["wassl", "وصل"]),
+    ("فناء", ["fenaa", "فناء"]),
+    ("البيان", ["sa.almubarky.albayan", "البيان"]),
+    ("ساعد", ["sa.almubarky.saed"]),
+    ("قطعة سيارتك", ["sa.almubarky.qitaat"]),
+    ("GlutPass", ["com.glutpass.glutpass"]),
 ]
 
 JWT = jwt.encode(
@@ -46,39 +48,40 @@ def call(method, path, body=None):
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
         return {"__error": e.code,
-                "__body": e.read().decode(errors="replace")[:160]}
+                "__body": e.read().decode(errors="replace")[:220]}
 
 
-for app in call("GET", "/apps?limit=200").get("data", []):
-    name = app["attributes"]["name"]
-    hay = f"{name} {app['attributes']['bundleId']}".lower()
-    if not any(k.lower() in hay for k in KEYS):
+tid = None
+for t in call("GET", "/betaTesters?limit=200").get("data", []):
+    if (t["attributes"].get("email") or "").lower() == EMAIL:
+        tid = t["id"]
+if not tid:
+    sys.exit(f"ما لقيت تسجيل مختبر لـ {EMAIL}")
+print(f"المختبر: {tid}\n")
+
+apps = call("GET", "/apps?limit=200").get("data", [])
+
+for label, keys in ORDER:
+    match = None
+    for a in apps:
+        hay = f"{a['attributes']['name']} {a['attributes']['bundleId']}".lower()
+        if any(k.lower() in hay for k in keys):
+            match = a
+            break
+    if not match:
+        print(f"■ {label}: ما لقيت التطبيق")
         continue
 
-    builds = call("GET", f"/builds?filter[app]={app['id']}&sort=-version&limit=5")
-    valid = [b for b in builds.get("data", [])
-             if b["attributes"].get("processingState") == "VALID"
-             and not b["attributes"].get("expired")]
-    if not valid:
-        print(f"■ {name}: لا توجد نسخة صالحة")
-        continue
-    build = valid[0]
-    ver = build["attributes"]["version"]
+    res = call("POST", "/betaTesterInvitations", {"data": {
+        "type": "betaTesterInvitations",
+        "relationships": {
+            "app": {"data": {"type": "apps", "id": match["id"]}},
+            "betaTester": {"data": {"type": "betaTesters", "id": tid}},
+        },
+    }})
+    if "__error" in res:
+        print(f"■ {label} ({match['attributes']['name']}): ✗{res['__error']} {res['__body'][:150]}")
+    else:
+        print(f"■ {label} ({match['attributes']['name']}): ✓ أُرسلت الدعوة")
 
-    groups = call("GET", f"/apps/{app['id']}/betaGroups?limit=200").get("data", [])
-    done = False
-    for g in groups:
-        if not g["attributes"].get("isInternalGroup"):
-            continue
-        members = call("GET", f"/betaGroups/{g['id']}/betaTesters?limit=200").get("data", [])
-        if not any((m["attributes"].get("email") or "").lower() == EMAIL for m in members):
-            continue
-        res = call("POST", f"/betaGroups/{g['id']}/relationships/builds",
-                   {"data": [{"type": "builds", "id": build["id"]}]})
-        mark = f"✗{res['__error']} {res['__body'][:70]}" if "__error" in res else "✓ رُبطت"
-        print(f"■ {name} → [{g['attributes']['name']}] نسخة {ver}: {mark}")
-        done = True
-    if not done:
-        print(f"■ {name}: لست في أي مجموعة داخلية")
-
-print("\nانتهى — ربط فقط")
+print(f"\nانتهى — افحص بريد {EMAIL}")
