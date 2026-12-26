@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../content.dart';
 import '../core.dart';
 import '../ph.dart';
 import '../ui.dart';
@@ -190,8 +191,8 @@ class Review {
   String get label => isSafe
       ? 'آمن — بلا أعراض'
       : isMild
-          ? 'أعراض خفيفة'
-          : 'غير آمن';
+          ? Content.t('vote.option.mild')
+          : Content.t('vote.option.unsafe');
 
   Color get fg => isSafe
       ? cGreen

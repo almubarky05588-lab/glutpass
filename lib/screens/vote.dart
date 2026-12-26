@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../content.dart';
 import '../core.dart';
 import '../ph.dart';
 import '../ui.dart';
@@ -25,11 +26,11 @@ class _VoteScreenState extends State<VoteScreen> {
   /// التصويت السابق لهذا المستخدم على نفس المكان/الطبق — إن وُجد
   Map<String, dynamic>? _prev;
 
-  static const opts = [
-    ['SAFE_NO_SYMPTOMS', 'آمن تماماً، لا أعراض'],
-    ['MILD_SYMPTOMS', 'أعراض خفيفة'],
-    ['NOT_SAFE', 'غير آمن'],
-  ];
+  static List<List<String>> get opts => [
+        ['SAFE_NO_SYMPTOMS', Content.t('vote.option.safe')],
+        ['MILD_SYMPTOMS', Content.t('vote.option.mild')],
+        ['NOT_SAFE', Content.t('vote.option.unsafe')],
+      ];
 
   @override
   void initState() {
@@ -311,7 +312,7 @@ class _VoteScreenState extends State<VoteScreen> {
           Row(children: [
             Text(
                 widget.dish == null
-                    ? 'هل كان آمناً عليك؟'
+                    ? Content.t('vote.question')
                     : 'هل كان الطبق آمناً عليك؟',
                 style: const TextStyle(
                     fontSize: 16, fontWeight: FontWeight.w700, color: cDark)),

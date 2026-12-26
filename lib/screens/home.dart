@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../content.dart';
 import '../core.dart';
 import '../ph.dart';
 import '../promo.dart';
@@ -58,7 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             _hero(heroH),
             const SizedBox(height: 10),
-            _cats(w),
+            if (Content.on('show.cats')) _cats(w),
             const SizedBox(height: 32),
             if (wait)
               const Padding(
@@ -89,8 +90,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final top = d.places.take(4).toList();
     final brands = d.places.where((p) => p.logo != null).take(6).toList();
     return [
-      if (safe.isNotEmpty) ...[
-        SectionHead('أطباق آمنة للسيلياك',
+      if (safe.isNotEmpty && Content.on('show.safe_dishes')) ...[
+        SectionHead(Content.t('home.safe_dishes'),
             onAll: () => _push(CategoryScreen(null, city: _city))),
         SizedBox(
           height: 296,
@@ -105,8 +106,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 20),
       ],
-      const PromoBanner(),
-      SectionHead('الأكثر تصويتًا',
+      if (Content.on('show.promo')) const PromoBanner(),
+      if (Content.on('show.top')) ...[
+      SectionHead(Content.t('home.top'),
           onAll: () => _push(const SearchScreen())),
       if (top.isEmpty)
         Padding(
@@ -123,23 +125,29 @@ class _HomeScreenState extends State<HomeScreen> {
             (p) => PlaceRow(p, onTap: () => _push(DetailsScreen(p)))),
       ],
       const SizedBox(height: 14),
-      PhotoBanner('b_grill', 'ستيك ومشويات', 'من الجمر لطاولتك',
+      ],
+      if (Content.on('show.photo_banners')) ...[
+      PhotoBanner('b_grill', Content.t('home.grill.title'), Content.t('home.grill.sub'),
           onTap: () => _cat('grill')),
-      PhotoBanner('b_asian', 'المطبخ الآسيوي', 'نودلز أرز وأطباق مقلية',
+      PhotoBanner('b_asian', Content.t('home.asian.title'), Content.t('home.asian.sub'),
           onTap: () => _cat('asian')),
       const SizedBox(height: 18),
-      const SectionHead('كيف تقرأ مستوى الأمان'),
+      ],
+      if (Content.on('show.guide')) ...[
+      SectionHead(Content.t('home.guide')),
       _guide(),
       const SizedBox(height: 32),
-      if (brands.isNotEmpty) ...[
-        SectionHead('تصفّح حسب المطعم',
+      ],
+      if (brands.isNotEmpty && Content.on('show.brands')) ...[
+        SectionHead(Content.t('home.brands'),
             onAll: () => _push(const SearchScreen())),
         _brands(brands),
         const SizedBox(height: 28),
       ],
-      PhotoBanner('b_bakery', 'مخابز ومقاهي', 'حلا وقهوة على راحتك',
+      if (Content.on('show.photo_banners'))
+      PhotoBanner('b_bakery', Content.t('home.bakery.title'), Content.t('home.bakery.sub'),
           ink: cDark, onTap: () => _cat('bakery')),
-      _addPlace(),
+      if (Content.on('show.add')) _addPlace(),
       const SizedBox(height: 24),
     ];
   }
@@ -148,7 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final top = MediaQuery.of(context).padding.top;
     return LeafHero(
       height: h,
-      image: Image.asset(img('hero'), fit: BoxFit.cover),
+      image: appImg('hero'),
       children: [
         Positioned(
           top: top + 6,
@@ -171,12 +179,12 @@ class _HomeScreenState extends State<HomeScreen> {
             ]),
             const SizedBox(height: 6),
             FittedBox(
-                child: Text('وين ناكل اليوم؟',
+                child: Text(Content.t('home.title'),
                     style: display(46, color: Colors.white))),
             const SizedBox(height: 2),
-            const Text('مطاعم وأطباق جرّبها مجتمع السيلياك قبلك',
+            Text(Content.t('home.sub'),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white, fontSize: 14)),
+                style: const TextStyle(color: Colors.white, fontSize: 14)),
             const SizedBox(height: 14),
             Container(
               height: 56,
@@ -187,15 +195,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => _push(const SearchScreen()),
-                    child: const Row(children: [
-                      SizedBox(width: 18),
-                      Icon(Ph.magnifyingGlass, size: 22, color: cDark),
-                      SizedBox(width: 10),
+                    child: Row(children: [
+                      const SizedBox(width: 18),
+                      const Icon(Ph.magnifyingGlass, size: 22, color: cDark),
+                      const SizedBox(width: 10),
                       Flexible(
-                        child: Text('ابحث عن مطعم أو طبق',
+                        child: Text(Content.t('home.search'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: cGrey, fontSize: 14)),
+                            style: const TextStyle(color: cGrey, fontSize: 14)),
                       ),
                     ]),
                   ),
@@ -239,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         behavior: HitTestBehavior.opaque,
                         onTap: () => _push(CategoryScreen(c, city: _city)),
                         child: Column(children: [
-                          Image.asset(img('c_${c.key}'),
+                          appImg('c_${c.key}',
                               width: w * .21, height: w * .21),
                           const SizedBox(height: 2),
                           Text(c.label,
@@ -280,11 +288,11 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
           color: cTint, borderRadius: BorderRadius.circular(24)),
       child: Column(children: [
-        one('SEPARATE_PREP', 'آمن للسيلياك', 'منطقة تحضير منفصلة'),
+        one('SEPARATE_PREP', Content.t('safety.separate_prep.label'), Content.t('guide.safe.sub')),
         const SizedBox(height: 18),
-        one('SHARED_PREP', 'تحقّق قبل الطلب', 'تحضير مشترك واحتمال تلوث'),
+        one('SHARED_PREP', Content.t('safety.shared_prep.label'), Content.t('guide.shared.sub')),
         const SizedBox(height: 18),
-        one('UNKNOWN', 'غير مؤكد', 'ما كفت التجارب، اسأل أولًا'),
+        one('UNKNOWN', Content.t('guide.unverified.title'), Content.t('guide.unverified.sub')),
       ]),
     );
   }
@@ -327,8 +335,7 @@ class _HomeScreenState extends State<HomeScreen> {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(24)),
           child: Stack(fit: StackFit.expand, children: [
-            Image.asset(img('share'),
-                fit: BoxFit.cover, alignment: const Alignment(0, -.38)),
+            appImg('share', alignment: const Alignment(0, -.38)),
             const DecoratedBox(
                 decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -351,11 +358,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('جرّبت مكان؟ ضيفه',
+                        Text(Content.t('home.add.title'),
                             style: display(26, color: Colors.white)),
-                        const Text('تجربتك تفيد غيرك',
+                        Text(Content.t('home.add.sub'),
                             style:
-                                TextStyle(fontSize: 12, color: Colors.white)),
+                                const TextStyle(fontSize: 12, color: Colors.white)),
                       ]),
                 ),
                 Container(

@@ -73,6 +73,7 @@ class _AppState extends State<App> {
     );
     return MaterialApp(
       title: 'GlutPass',
+      navigatorKey: navKey,
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
