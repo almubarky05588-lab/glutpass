@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'content.dart';
 import 'core.dart';
 import 'ph.dart';
 
@@ -16,6 +17,24 @@ TextStyle display(double size, {Color color = cDark}) => TextStyle(
     height: 1.25);
 
 String img(String n) => 'assets/img/$n.jpg';
+
+/// صورة من لوحة التحكم إن رُفعت، وإلا المدمجة في التطبيق
+Widget appImg(String n,
+    {BoxFit fit = BoxFit.cover,
+    AlignmentGeometry alignment = Alignment.center,
+    double? width,
+    double? height}) {
+  Widget local() => Image.asset(img(n),
+      fit: fit, alignment: alignment, width: width, height: height);
+  final u = Content.t('img.$n').trim();
+  if (!u.startsWith('https://')) return local();
+  return Image.network(u,
+      fit: fit,
+      alignment: alignment,
+      width: width,
+      height: height,
+      errorBuilder: (_, __, ___) => local());
+}
 
 /// عدد التجارب بصيغة عربية سليمة
 String votesText(int n) {
@@ -204,28 +223,30 @@ class _HeroPageState extends State<HeroPage> {
 // ─────────── التصنيفات والصور ───────────
 
 class Cat {
-  final String key, label, banner;
+  final String key, banner;
   final List<String> words;
   final String? type;
-  const Cat(this.key, this.label, this.banner, this.words, {this.type});
+  const Cat(this.key, this.banner, this.words, {this.type});
+
+  String get label => Content.t('cat.$key');
 
   bool hit(String text, String? placeType) =>
       (type != null && placeType == type) || words.any(text.contains);
 }
 
 const kCats = <Cat>[
-  Cat('burger', 'برجر', 'b_burger', ['برجر', 'برغر', 'burger', 'شاك', 'هرفي', 'ماكدونالدز']),
-  Cat('asian', 'آسيوي', 'b_asian',
+  Cat('burger', 'b_burger', ['برجر', 'برغر', 'burger', 'شاك', 'هرفي', 'ماكدونالدز']),
+  Cat('asian', 'b_asian',
       ['آسيوي', 'اسيوي', 'نودلز', 'سوشي', 'صيني', 'أرز مقلي', 'asian', 'noodle', 'sushi']),
-  Cat('grill', 'مشويات', 'b_grill',
+  Cat('grill', 'b_grill',
       ['مشوي', 'مشاوي', 'ستيك', 'كباب', 'أرمني', 'لحم', 'steak', 'grill']),
-  Cat('pizza', 'بيتزا', 'b_pizza', ['بيتزا', 'pizza', 'سيزر', 'إيطالي']),
-  Cat('shawarma', 'شاورما', 'd_shawarma', ['شاورما', 'shawarma']),
-  Cat('saudi', 'رز ودجاج', 'd_bukhari',
+  Cat('pizza', 'b_pizza', ['بيتزا', 'pizza', 'سيزر', 'إيطالي']),
+  Cat('shawarma', 'd_shawarma', ['شاورما', 'shawarma']),
+  Cat('saudi', 'd_bukhari',
       ['بخاري', 'كبسة', 'مندي', 'بروست', 'البيك', 'شعبي', 'سعودي', 'دجاج']),
-  Cat('bakery', 'مخابز', 'b_bakery', ['مخبز', 'مخابز', 'خبز', 'كيك', 'bakery'],
+  Cat('bakery', 'b_bakery', ['مخبز', 'مخابز', 'خبز', 'كيك', 'bakery'],
       type: 'bakery'),
-  Cat('coffee', 'مقاهي', 'b_bakery', ['مقهى', 'كافيه', 'قهوة', 'coffee', 'cafe'],
+  Cat('coffee', 'b_bakery', ['مقهى', 'كافيه', 'قهوة', 'coffee', 'cafe'],
       type: 'cafe'),
 ];
 
@@ -263,7 +284,7 @@ Widget catArt(Cat? c, double size) => c == null
     ? Icon(Ph.forkKnife, size: size * .4, color: cGreen)
     : Padding(
         padding: EdgeInsets.all(size * .08),
-        child: Image.asset(img('c_${c.key}'), fit: BoxFit.contain));
+        child: appImg('c_${c.key}', fit: BoxFit.contain));
 
 class PhotoNote extends StatelessWidget {
   const PhotoNote({super.key});
@@ -451,7 +472,7 @@ class PhotoBanner extends StatelessWidget {
             Transform.scale(
                 scale: 1.1,
                 alignment: Alignment.centerRight,
-                child: Image.asset(img(image), fit: BoxFit.cover)),
+                child: appImg(image)),
             PositionedDirectional(
               start: 18,
               top: 0,

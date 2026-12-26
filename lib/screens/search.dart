@@ -37,6 +37,7 @@ class _SearchScreenState extends State<SearchScreen> {
           .from('community_tips')
           .select('body_ar')
           .eq('is_active', true)
+          .order('sort_order', ascending: true)
           .limit(1);
       if ((r as List).isNotEmpty && mounted) {
         setState(() => _tip = r.first['body_ar'] as String);

@@ -854,7 +854,7 @@ class _AccountScreenState extends State<AccountScreen> {
           LeafHero(
               height: w * .64,
               shade: true,
-              image: Image.asset(img('share'),
+              image: appImg('share',
                   fit: BoxFit.cover, alignment: const Alignment(0, -.7))),
           Positioned(
             bottom: 0,
@@ -1195,7 +1195,7 @@ class _AccountScreenState extends State<AccountScreen> {
     return HeroPage(heroHeight: w * .74, children: [
       LeafHero(
           height: w * .74,
-          image: Image.asset(img('hero'),
+          image: appImg('hero',
               fit: BoxFit.cover, alignment: const Alignment(0, .62))),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -1297,16 +1297,16 @@ class _AccountScreenState extends State<AccountScreen> {
                       color: _celiac ? cGreen : cGrey,
                       size: 20),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('أنا مصاب بحساسية القمح (السيلياك)',
-                              style: TextStyle(
+                          Text(Content.t('auth.signup.celiac_label'),
+                              style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   color: cDark)),
-                          Text('لعرض تنبيهات الأمان بشكل أوضح',
+                          const Text('لعرض تنبيهات الأمان بشكل أوضح',
                               style: TextStyle(fontSize: 11, color: cGrey)),
                         ]),
                   ),
@@ -1627,8 +1627,8 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
     final label = isSafe
         ? 'آمن — بلا أعراض'
         : isMild
-            ? 'أعراض خفيفة'
-            : 'غير آمن';
+            ? Content.t('vote.option.mild')
+            : Content.t('vote.option.unsafe');
     final icon = isSafe
         ? Ph.checkCircleFill
         : isMild

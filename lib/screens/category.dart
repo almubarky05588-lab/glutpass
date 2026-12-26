@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../content.dart';
 import '../core.dart';
 import '../ph.dart';
 import '../ui.dart';
@@ -34,8 +35,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
         LeafHero(
           height: h,
           shade: true,
-          image: Image.asset(img(cat?.banner ?? 'share'),
-              fit: BoxFit.cover,
+          image: appImg(cat?.banner ?? 'share',
               alignment: cat == null
                   ? Alignment.topCenter
                   : wide
@@ -54,7 +54,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        Text(cat?.label ?? 'أطباق آمنة للسيلياك',
+        Text(cat?.label ?? Content.t('home.safe_dishes'),
             textAlign: TextAlign.center, style: display(cat == null ? 34 : 44)),
         const SizedBox(height: 10),
         if (cat != null)

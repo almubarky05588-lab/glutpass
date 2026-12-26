@@ -34,7 +34,7 @@ class Content {
     'legal.terms': 'شروط الاستخدام',
     'legal.privacy': 'سياسة الخصوصية',
     // ── التواصل — تُحرَّر من لوحة التحكم ──
-    'contact.email': 'almubarky05588@gmail.com',
+    'contact.email': 'support@glutpass.com',
     'contact.whatsapp': '966559796917',
     'contact.body':
         'يسعدنا سماع ملاحظاتك واقتراحاتك، أو الإبلاغ عن معلومة غير دقيقة '
@@ -44,12 +44,51 @@ class Content {
     // ── مصدر الخريطة — يُبدَّل من لوحة التحكم بلا بناء جديد ──
     'map.tile_url': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     'map.attribution': '© OpenStreetMap',
+    // ── الرئيسية والإعلانات والأقسام ──
+    'home.title': 'وين ناكل اليوم؟',
+    'home.sub': 'مطاعم وأطباق جرّبها مجتمع السيلياك قبلك',
+    'home.search': 'ابحث عن مطعم أو طبق',
+    'home.safe_dishes': 'أطباق آمنة للسيلياك',
+    'home.top': 'الأكثر تصويتًا',
+    'home.brands': 'تصفّح حسب المطعم',
+    'home.guide': 'كيف تقرأ مستوى الأمان',
+    'home.add.title': 'جرّبت مكان؟ ضيفه',
+    'home.add.sub': 'تجربتك تفيد غيرك',
+    'home.grill.title': 'ستيك ومشويات',
+    'home.grill.sub': 'من الجمر لطاولتك',
+    'home.asian.title': 'المطبخ الآسيوي',
+    'home.asian.sub': 'نودلز أرز وأطباق مقلية',
+    'home.bakery.title': 'مخابز ومقاهي',
+    'home.bakery.sub': 'حلا وقهوة على راحتك',
+    'ads.1.title': 'أعلن عن متجرك معنا',
+    'ads.1.sub': 'خلّه يوصل لمجتمع السيلياك',
+    'ads.2.title': 'اعرض منتجاتك هنا',
+    'ads.2.sub': 'لكل اللي يدوّر بدون جلوتين',
+    'ads.3.title': 'إعلان مطعمك هنا',
+    'ads.3.sub': 'في واجهة التطبيق',
+    'ads.button': 'احجز مساحتك',
+    'ads.message': 'مرحبًا، أبغى أعلن عن متجري في تطبيق GlutPass',
+    'cat.burger': 'برجر',
+    'cat.asian': 'آسيوي',
+    'cat.grill': 'مشويات',
+    'cat.pizza': 'بيتزا',
+    'cat.shawarma': 'شاورما',
+    'cat.saudi': 'رز ودجاج',
+    'cat.bakery': 'مخابز',
+    'cat.coffee': 'مقاهي',
+    'guide.safe.sub': 'منطقة تحضير منفصلة',
+    'guide.shared.sub': 'تحضير مشترك واحتمال تلوث',
+    'guide.unverified.title': 'غير مؤكد',
+    'guide.unverified.sub': 'ما كفت التجارب، اسأل أولًا',
   };
 
   static Map<String, String> _live = {};
 
   /// النص المطلوب — من الخادم إن توفّر، وإلا من النسخة المدمجة.
   static String t(String key) => _live[key] ?? _bundled[key] ?? legalBundled[key] ?? '';
+
+  /// مفتاح إظهار — ظاهر ما لم يُطفأ صراحة من لوحة التحكم
+  static bool on(String key) => _live[key] != '0';
 
   /// رابط بلاط الخريطة. نرفض أي قيمة لا تحمل {z} لأنها تكسر الخريطة،
   /// فنعود للمصدر المدمج بدل أن يرى المستخدم شاشة رمادية.

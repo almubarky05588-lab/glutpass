@@ -8,19 +8,23 @@ import 'ph.dart';
 import 'screens/details.dart';
 import 'ui.dart';
 
-/// مساحة إعلانية شاغرة تدعو أصحاب المتاجر للإعلان
+/// مساحة إعلانية شاغرة تدعو أصحاب المتاجر للإعلان — نصوصها من لوحة التحكم
 class _Slot {
-  final String image, title, sub;
+  final String image;
+  final int n;
   final Color ink;
-  const _Slot(this.image, this.title, this.sub, [this.ink = Colors.white]);
+  const _Slot(this.image, this.n, [this.ink = Colors.white]);
+  String get title => Content.t('ads.$n.title');
+  String get sub => Content.t('ads.$n.sub');
 }
 
-const _slots = [
-  _Slot('b_ad_store', 'أعلن عن متجرك معنا', 'خلّه يوصل لمجتمع السيلياك'),
-  _Slot('b_ad_product', 'اعرض منتجاتك هنا', 'لكل اللي يدوّر بدون جلوتين',
-      cDark),
-  _Slot('b_burger', 'إعلان مطعمك هنا', 'في واجهة التطبيق'),
-];
+List<_Slot> get _slots => Content.on('ads.show')
+    ? const [
+        _Slot('b_ad_store', 1),
+        _Slot('b_ad_product', 2, cDark),
+        _Slot('b_burger', 3),
+      ]
+    : const [];
 
 /// الشريط الإعلاني المتحرك أعلى الشاشة الرئيسية.
 /// إعلانات لوحة التحكم النشطة أولًا، ثم المساحات الشاغرة.
@@ -43,7 +47,7 @@ class _PromoBannerState extends State<PromoBanner> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || !_pc.hasClients) return;
+      if (!mounted || !_pc.hasClients || _n < 2) return;
       _pc.animateToPage((_i + 1) % _n,
           duration: const Duration(milliseconds: 420), curve: Curves.easeOut);
     });
@@ -61,13 +65,39 @@ class _PromoBannerState extends State<PromoBanner> {
     try {
       final r = await Supabase.instance.client
           .from('banners')
-          .select('id,title_ar,image_url,place_id')
+          .select('id,title_ar,image_url,place_id,link_type,link_value')
           .order('sort_order', ascending: true);
       if (!mounted) return;
       setState(() => _b = (r as List).cast<Map<String, dynamic>>());
+      if (_b.isNotEmpty) _track(0);
     } catch (_) {
       // فشل شبكة — تبقى المساحات الشاغرة ظاهرة
     }
+  }
+
+  final _seen = <String>{};
+
+  /// عدّاد الظهور (مرة لكل فتح) والنقرات — يظهر في لوحة التحكم
+  void _track(int i, {bool click = false}) {
+    if (i >= _b.length) return;
+    final id = _b[i]['id'] as String;
+    if (!click && !_seen.add(id)) return;
+    Supabase.instance.client
+        .rpc('track_banner', params: {'p_id': id, 'p_click': click})
+        .then((_) {}, onError: (_) {});
+  }
+
+  Future<void> _tap(int i) async {
+    _track(i, click: true);
+    final b = _b[i];
+    final v = b['link_value'] as String?;
+    if (b['link_type'] == 'url' && v != null && v.startsWith('https://')) {
+      try {
+        await launchUrl(Uri.parse(v), mode: LaunchMode.externalApplication);
+      } catch (_) {}
+      return;
+    }
+    if (b['link_type'] == 'place') await _open(b['place_id'] as String?);
   }
 
   Future<void> _open(String? placeId) async {
@@ -89,7 +119,7 @@ class _PromoBannerState extends State<PromoBanner> {
   Future<void> _advertise() async {
     final wa = Content.t('contact.whatsapp').replaceAll(RegExp(r'[^0-9]'), '');
     final mail = Content.t('contact.email').trim();
-    const msg = 'مرحبًا، أبغى أعلن عن متجري في تطبيق GlutPass';
+    final msg = Content.t('ads.message');
     final uri = wa.isNotEmpty
         ? Uri.parse('https://wa.me/$wa?text=${Uri.encodeComponent(msg)}')
         : Uri.parse('mailto:$mail?subject=${Uri.encodeComponent(msg)}');
@@ -108,7 +138,7 @@ class _PromoBannerState extends State<PromoBanner> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(24),
           child: Stack(fit: StackFit.expand, children: [
-            Image.asset(img(a.image), fit: BoxFit.cover),
+            appImg(a.image),
             PositionedDirectional(
               start: 18,
               top: 0,
@@ -136,11 +166,11 @@ class _PromoBannerState extends State<PromoBanner> {
                       decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(20)),
-                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Ph.whatsappLogo, size: 17, color: cGreen),
-                        SizedBox(width: 6),
-                        Text('احجز مساحتك',
-                            style: TextStyle(
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Ph.whatsappLogo, size: 17, color: cGreen),
+                        const SizedBox(width: 6),
+                        Text(Content.t('ads.button'),
+                            style: const TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
                                 color: cGreen)),
@@ -154,6 +184,7 @@ class _PromoBannerState extends State<PromoBanner> {
 
   @override
   Widget build(BuildContext context) {
+    if (_n == 0) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 32),
       child: Column(children: [
@@ -162,7 +193,10 @@ class _PromoBannerState extends State<PromoBanner> {
         child: PageView.builder(
           controller: _pc,
           itemCount: _n,
-          onPageChanged: (i) => setState(() => _i = i),
+          onPageChanged: (i) {
+            setState(() => _i = i);
+            _track(i);
+          },
           itemBuilder: (_, i) {
             if (i >= _b.length) {
               return Padding(
@@ -173,7 +207,7 @@ class _PromoBannerState extends State<PromoBanner> {
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: GestureDetector(
-                onTap: () => _open(b['place_id'] as String?),
+                onTap: () => _tap(i),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(24),
                   child: Image.network(
