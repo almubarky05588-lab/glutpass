@@ -129,3 +129,6 @@ footer nav a{padding-block:10px}footer nav a:hover{text-decoration:underline;tex
   .get{padding-block:76px}footer .wrap{grid-template-columns:1fr}footer nav{justify-content:flex-start}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.pill.go,.text a.go{background:var(--green);color:#fff;text-decoration:none;border:0;font:inherit;font-weight:600;cursor:pointer}.go[hidden],.form[hidden]{display:none}.go:disabled{opacity:.6}
+.form{display:grid;gap:8px;max-width:420px}.form input{font:inherit;min-height:56px;border:2px solid transparent;border-radius:20px;background:var(--tint);padding:0 20px;margin-bottom:12px;width:100%}.form input:focus{border-color:var(--leaf);outline:0}.form .go{justify-self:start}.form+p{margin-top:16px}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تأكيد البريد | GlutPass</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3F8F1F">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="doc">
+  <div class="wrap bar"><a class="brand" href="./"><svg class="mark " viewBox="0 0 480 600" fill="currentColor" aria-hidden="true"><path d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 116)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 232)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 348)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V56C480 196 374 252 240 252C106 252 0 196 0 56Z"/></svg>GlutPass</a><a class="pill white" style="margin-inline-start:auto" href="./">الرئيسية</a></div>
+  <div class="wrap"><h1>تأكيد البريد</h1><p>حسابك في GlutPass</p></div>
+  <svg class="leaf" viewBox="0 0 480 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V101H0Z"/></svg>
+</header>
+<main class="text">
+
+  <section style="text-align:center">
+    <h2 id="t">نأكّد بريدك…</h2>
+    <p id="m" role="status">لحظة من فضلك.</p>
+    <p style="margin-top:22px"><button class="pill go" id="b" hidden>تأكيد البريد</button></p>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="./"><svg class="mark " viewBox="0 0 480 600" fill="currentColor" aria-hidden="true"><path d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 116)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 232)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V92C366.7 102.7 286.7 136 240 192C193.3 136 113.3 102.7 0 92Z"/><path transform="translate(0 348)" d="M0 0C113.3 10.7 193.3 44 240 100C286.7 44 366.7 10.7 480 0V56C480 196 374 252 240 252C106 252 0 196 0 56Z"/></svg>GlutPass</a>
+    <nav aria-label="روابط">
+      <a href="privacy">سياسة الخصوصية</a><a href="terms">شروط الاستخدام</a>
+      <a href="https://wa.me/966559796917?text=%D9%85%D8%B1%D8%AD%D8%A8%D9%8B%D8%A7%D8%8C%20%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%B9%D9%84%D9%86%20%D8%B9%D9%86%20%D9%85%D8%AA%D8%AC%D8%B1%D9%8A%20%D9%81%D9%8A%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20GlutPass">أعلن معنا</a><a href="support">الدعم</a><a href="delete-account">حذف الحساب</a>
+    </nav>
+    <p>© 2026 GlutPass. صُنع بحب لمجتمع السيلياك في السعودية.</p>
+  </div>
+</footer>
+<script>
+const U='https://sreabyhmxetaynqqhlwe.supabase.co/auth/v1/',K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyZWFieWhteGV0YXlucXFobHdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNzA3MjgsImV4cCI6MjEwMDg0NjcyOH0.a-5aEWl7FY9Q0CTK7AJVYvLCrW2MXNybfFFqh23xxN0';
+const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1));
+const $=i=>document.getElementById(i);
+const call=(p,b,t,m='POST')=>fetch(U+p,{method:m,headers:{apikey:K,'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:JSON.stringify(b)}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw j;return j});
+
+if(h.get('type')==='recovery')location.replace('reset'+location.hash);
+const say=(t,m)=>{$('t').textContent=t;$('m').textContent=m};
+const ok=()=>say('تم تأكيد بريدك','ارجع للتطبيق وسجّل الدخول، وابدأ شارك تجاربك.');
+const bad=()=>say('الرابط ما عاد يشتغل','يمكن استخدمته من قبل أو انتهت مدته. جرّب تسجّل الدخول، ولو ما ضبط سجّل مرة ثانية بنفس البريد.');
+const th=q.get('token_hash');
+if(q.get('error')||h.get('error'))bad();
+else if(th){
+  // الضغط بيد المستخدم، لأن بعض برامج البريد تفتح الروابط تلقائيًا فتستهلكها
+  say('باقي خطوة','اضغط الزر لتأكيد بريدك.');$('b').hidden=false;
+  $('b').onclick=async()=>{$('b').disabled=true;
+    try{await call('verify',{token_hash:th,type:q.get('type')||'email'});ok()}catch{bad()}
+    $('b').hidden=true;history.replaceState(null,'','confirmed')};
+}else if(q.get('code')||h.get('access_token')){ok();history.replaceState(null,'','confirmed')}
+else say('حسابك في GlutPass','افتح هذه الصفحة من الرابط اللي وصلك على البريد.');
+</script>
+</body>
+</html>

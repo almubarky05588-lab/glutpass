@@ -413,7 +413,7 @@ async function vDishes(placeId, placeName){
     ${R.length?R.map(r=>`<div style="padding:14px 0;border-top:1px solid var(--border)">
       <div class="row" style="flex-wrap:wrap;margin-bottom:8px">
         <span class="pill" style="color:var(--red);background:var(--redLt)">${esc(r.reason)}</span>
-        <span class="muted">${esc(r.places?.name_ar||'—')} · ${esc(r.target_type)}</span></div>
+        <span class="muted">${esc(r.places?.name_ar||'—')} · ${({vote:'تجربة',place:'مكان',photo:'صورة',user:'مستخدم'})[r.target_type]||''}</span></div>
       <div style="font-size:13px;margin-bottom:10px">${esc(r.detail||'')}</div>
       <div class="row" style="flex-wrap:wrap">
         <button class="btn dgr rd" data-id="${r.id}">حذف المحتوى</button>
@@ -496,10 +496,18 @@ async function vDishes(placeId, placeName){
     const d=e.target.closest('.rd'), i=e.target.closest('.ri'),
           b=e.target.closest('.ubn'), r=e.target.closest('.urn');
     if(!d && !i && !b && !r) return;
-    if(d && confirm('حذف المحتوى المبلَّغ عنه وإغلاق البلاغ؟')){
+    if(d && confirm('إخفاء المحتوى المبلَّغ عنه من التطبيق وإغلاق البلاغ؟')){
+      const x=R.find(q=>q.id===d.dataset.id);
+      // التجربة تُزال والمكان يُؤرشف، وكلاهما يختفي من التطبيق ويمكن إرجاعه
+      const del=x.target_type==='vote' ? await sb.from('votes').update({status:'removed'}).eq('id',x.target_id)
+        : x.target_type==='place' ? await sb.from('places').update({status:'archived'}).eq('id',x.target_id) : {};
+      if(del.error){ alert(del.error.message); return; }
       await sb.from('reports').update({status:'resolved',resolution:'حُذف المحتوى',
         resolved_by:me.id,resolved_at:new Date().toISOString()}).eq('id',d.dataset.id); vMod(); }
-    if(i){ await sb.from('reports').update({status:'ignored',resolution:'بلاغ غير صحيح',
+    if(i){ const x=R.find(q=>q.id===i.dataset.id);
+      // تجربة حُجبت تلقائيًا ثم تبيّن أنها سليمة ترجع للنشر
+      if(x.target_type==='vote') await sb.from('votes').update({status:'published'}).eq('id',x.target_id).eq('status','flagged');
+      await sb.from('reports').update({status:'ignored',resolution:'بلاغ غير صحيح',
       resolved_by:me.id,resolved_at:new Date().toISOString()}).eq('id',i.dataset.id); vMod(); }
     if(b){ const ban=b.dataset.b!=='true';
       if(!confirm(ban?'حظر هذا المستخدم؟ لن يستطيع التصويت أو الإضافة.':'رفع الحظر؟')) return;
