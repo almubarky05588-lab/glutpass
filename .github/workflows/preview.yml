@@ -1,0 +1,39 @@
+name: Preview
+on:
+  push:
+    branches: [v2-design]
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, cache: true}
+      - name: Check and build
+        run: |
+          mkdir -p /tmp/o /tmp/k && cp -r lib pubspec.yaml /tmp/k/
+          flutter create --platforms=web --org com.glutpass --project-name glutpass . > /dev/null
+          rm -rf lib test pubspec.yaml && cp -r /tmp/k/lib /tmp/k/pubspec.yaml .
+          flutter pub get > /dev/null
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib > /tmp/o/analyze.txt 2>&1 || echo "exit fail" >> /tmp/o/analyze.txt
+          python3 .github/inset.py
+          flutter build web --release > /tmp/o/build.txt 2>&1 || true
+          cp -r build/web /tmp/w1
+          python3 .github/fake.py
+          flutter build web --release > /tmp/o/build2.txt 2>&1 || true
+          cp -r build/web /tmp/w2
+          tail -60 /tmp/o/build.txt > /tmp/o/b && mv /tmp/o/b /tmp/o/build.txt
+      - name: Shots
+        run: |
+          (cd /tmp/w1 && python3 -m http.server 8080 > /dev/null 2>&1 &)
+          (cd /tmp/w2 && python3 -m http.server 8081 > /dev/null 2>&1 &)
+          cd /tmp && npm init -y > /dev/null && npm i playwright > /dev/null && npx playwright install --with-deps chromium > /dev/null 2>&1
+          cp $GITHUB_WORKSPACE/.github/shots.js . && node shots.js > /tmp/o/shots.txt 2>&1 || true
+      - name: Publish
+        if: always()
+        run: |
+          cd /tmp/o && git init -q && echo "$GITHUB_SHA" > sha && git add . && git -c user.name=ci -c user.email=ci@local commit -qm out
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/v2-preview

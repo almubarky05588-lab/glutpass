@@ -33,38 +33,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void _cat(String key) => _push(
       CategoryScreen(kCats.firstWhere((c) => c.key == key), city: _city));
 
-  void _citySheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.white,
-      isScrollControlled: true,
-      builder: (sctx) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-          child: Column(children: [
-            Text('اختر المدينة', style: display(26)),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 10,
-              alignment: WrapAlignment.center,
-              children: ['الكل', ...Cities.all]
-                  .map((c) => SizedBox(
-                        height: 42,
-                        child: IntrinsicWidth(
-                          child: PillChip(c, c == _city, () {
-                            Navigator.pop(sctx);
-                            _city = c;
-                            _reload();
-                          }),
-                        ),
-                      ))
-                  .toList(),
-            ),
-          ]),
-        ),
-      ),
-    );
+  Future<void> _citySheet() async {
+    final c = await pickCity(context, _city, withAll: true);
+    if (c == null || c == _city || !mounted) return;
+    _city = c;
+    _reload();
   }
 
   @override

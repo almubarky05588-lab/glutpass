@@ -1105,27 +1105,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       color: cDark)),
             ]),
             const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: Cities.all.map((c) {
-                final on = c == _city;
-                return GestureDetector(
-                  onTap: () => setState(() => _city = c),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                        color: on ? cGreen : Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: on ? cGreen : cBorder)),
-                    child: Text(c,
-                        style: TextStyle(
-                            color: on ? Colors.white : cDark, fontSize: 13)),
-                  ),
-                );
-              }).toList(),
-            ),
+            CityField(_city, (c) => setState(() => _city = c)),
             const SizedBox(height: 14),
             GestureDetector(
               onTap: () => setState(() => _celiac = !_celiac),
