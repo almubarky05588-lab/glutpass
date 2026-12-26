@@ -1,829 +1,433 @@
-import { sb } from './client.js';
-import './auth.js';
+// لوحة تحكم GlutPass
+import { sb, S, $, $$, esc, ic, mark, leaf, SAFE, safeTag, EXP, TYPE, ROLE, logoUrl, pic, date, empty, ar, toast, q, rpc, upd, del,
+  form, ask, upload, opts, fld, area, sel, sw, chips, norm } from './core.js';
 
-// شعار التطبيق بدل الحرف — في شاشة الدخول والشريط الجانبي وأيقونة التبويب
-(() => {
-  const url = './icon.svg';
-  document.querySelectorAll('.logo').forEach(el => {
-    el.textContent = '';
-    el.style.background = `url(${url}) center/cover no-repeat`;
-  });
-  const l = document.createElement('link');
-  l.rel = 'icon'; l.type = 'image/svg+xml'; l.href = url;
-  document.head.append(l);
-})();
-const $ = s => document.querySelector(s);
-const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* ───────── التنقل ───────── */
+const NAV = [
+  ['home', 'الرئيسية', 'house'], ['places', 'الأماكن', 'storefront'], ['review', 'المراجعة', 'flag'], ['votes', 'التجارب', 'star'],
+  ['notif', 'الإشعارات', 'bell', 1], ['ads', 'الإعلانات', 'megaphone-simple', 1], ['users', 'المستخدمون', 'users-three'],
+  ['look', 'واجهة التطبيق', 'palette', 1], ['tips', 'نصيحة المجتمع', 'lightbulb-filament'], ['cities', 'المدن', 'map-pin', 1],
+  ['words', 'الكلمات المحظورة', 'prohibit', 1], ['log', 'سجل التغييرات', 'clock-counter-clockwise'], ['settings', 'الإعدادات', 'gear-six']];
+const nav = () => NAV.filter(n => !n[3] || S.admin);
+const VIEW = {}, ACT = {};
+let cur = [], state = {};
+const go = h => { if (location.hash === '#/' + h) render(); else location.hash = '/' + h; };
+const loader = `<div class="load">${mark()}</div>`;
+const head = (t, right = '', back) => `<div class="top">${back ? `<a class="icb" href="#/${back}" aria-label="رجوع">${ic('caret-right')}</a>` : ''}<h1>${t}</h1>${right}</div>`;
+const add = (act, t) => `<button class="btn sm" data-act="${act}">${ic('plus')}${t}</button>`;
 
-const TABS = [['home','نظرة عامة'],['content','نصوص التطبيق'],['banners','البنرات'],
-  ['subs','المساهمات'],['places','الأماكن والأمان'],
-  ['mod','البلاغات والمستخدمون'],['notif','الإشعارات']];
-let tab='home';
-
-async function boot(){
-  const { data:{ user } } = await sb.auth.getUser();
-  if (!user) return;
-  const { data:p } = await sb.from('profiles').select('full_name,role').eq('id',user.id).maybeSingle();
-  if (!p || (p.role!=='admin' && p.role!=='moderator')) {
-    $('#lerr').textContent='هذا الحساب ليس مشرفاً.'; await sb.auth.signOut(); return; }
-  $('#login').hidden=true; $('#app').hidden=false;
-  $('#who').textContent=(p.full_name||'مشرف')+' · '+(p.role==='admin'?'مدير النظام':'مشرف');
-  $('#nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'on':''}">${t[1]}</button>`).join('');
-  $('#nav').onclick = e => { const b=e.target.closest('button'); if(!b) return;
-    tab=b.dataset.t; [...$('#nav').children].forEach(x=>x.classList.toggle('on',x.dataset.t===tab)); render(); };
-  render();
+function shell() {
+  $('#root').innerHTML = `<div id="app"><aside><a class="brand" href="#/home">${mark()}GlutPass</a><nav id="side" aria-label="الأقسام"></nav></aside>
+    <main id="v"></main><nav class="tabs" id="tabs" aria-label="التنقل"></nav></div>`;
 }
-function render(){
-  $('#ttl').textContent=TABS.find(t=>t[0]===tab)[1];
-  $('#view').innerHTML='<p class="muted">جارِ التحميل…</p>';
-  ({home:vHome,content:vContent,banners:vBanners,subs:vSubs,
-    places:vPlaces,mod:vMod,notif:vNotif})[tab]();
+function marks() {
+  const at = cur[0] === 'place' || cur[0] === 'unbacked' ? 'places' : cur[0] === 'user' ? 'users' : cur[0];
+  const dot = k => S.badge[k] ? `<span class="dot">${S.badge[k]}</span>` : '';
+  const a = (k, t, i) => `<a href="#/${k}" ${at === k ? 'aria-current="page"' : ''}>${ic(at === k && 'house storefront bell flag star squares-four'.includes(i) ? i + '-fill' : i)}${t}${dot(k)}</a>`;
+  $('#side').innerHTML = nav().map(n => a(...n)).join('');
+  const main = ['home', 'places', 'review', S.admin ? 'notif' : 'votes'];
+  $('#tabs').innerHTML = main.map(k => a(...NAV.find(n => n[0] === k))).join('') +
+    `<a href="#/more" ${main.includes(at) ? '' : 'aria-current="page"'}>${ic('squares-four')}المزيد</a>`;
 }
-
-async function vHome(){
-  const [pl,sub,rep] = await Promise.all([
-    sb.from('places').select('id,name_ar,city,effective_safety_status,override_safety_status,safety_votes_count,dishes_count'),
-    sb.from('place_submissions').select('id').eq('status','pending'),
-    sb.from('reports').select('id').eq('status','open')]);
-  const P=pl.data||[], tot=P.length||1;
-  const cnt=s=>P.filter(x=>x.effective_safety_status===s).length;
-  const dishes=P.reduce((a,x)=>a+(x.dishes_count||0),0);
-  const exp=P.reduce((a,x)=>a+(x.safety_votes_count||0),0);
-  const ov=P.filter(x=>x.override_safety_status);
-  const K=[['أماكن منشورة',P.length,'var(--green)','var(--greenLt)'],
-    ['مساهمات تنتظر',(sub.data||[]).length,'var(--amber)','var(--amberLt)'],
-    ['تجارب أمان',exp,'var(--green)','var(--greenLt)'],
-    ['بلاغات مفتوحة',(rep.data||[]).length,'var(--red)','var(--redLt)']];
-  const D=[['آمن للسيلياك',cnt('SEPARATE_PREP'),'var(--green)'],
-    ['تحقّق قبل الطلب',cnt('SHARED_PREP'),'var(--amber)'],
-    ['غير معروف',cnt('UNKNOWN'),'var(--grey)']];
-  $('#view').innerHTML=`
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:20px">
-    ${K.map(k=>`<div class="card" style="padding:16px">
-      <div style="width:32px;height:32px;border-radius:10px;background:${k[3]};margin-bottom:10px"></div>
-      <b style="font-size:26px;color:${k[2]};display:block">${k[1]}</b>
-      <span class="muted">${k[0]}</span></div>`).join('')}</div>
-  <div class="grid">
-    <div class="card"><b>تجاوزات يدوية سارية</b>
-      <p class="muted" style="margin:4px 0 14px">تصنيفات أوقفها مشرف عن الحساب التلقائي</p>
-      ${ov.length?ov.map(x=>`<div class="row" style="padding:10px 0;border-top:1px solid var(--border)">
-        <span class="pill" style="color:var(--amber);background:var(--amberLt)">مقفل</span>
-        <div style="flex:1"><b style="font-size:13px">${esc(x.name_ar)}</b>
-        <div class="muted">${esc(x.city)}</div></div></div>`).join('')
-        :'<p class="muted">لا توجد تجاوزات — كل التصنيفات محسوبة تلقائياً ✓</p>'}</div>
-    <div class="card"><b>توزيع تصنيف الأمان</b>
-      <p class="muted" style="margin:4px 0 16px">${P.length} مكاناً · ${dishes} طبقاً</p>
-      ${D.map(d=>`<div style="margin-bottom:16px">
-        <div class="row" style="margin-bottom:6px"><span style="font-size:12.5px">${d[0]}</span>
-        <div class="sp"></div><b style="color:${d[2]};font-size:12.5px">${d[1]} مكان</b></div>
-        <div style="height:9px;background:var(--bg);border-radius:5px;overflow:hidden">
-        <div style="height:100%;width:${Math.round(d[1]/tot*100)}%;background:${d[2]};
-          border-radius:5px;margin-right:auto"></div></div></div>`).join('')}</div>
-  </div>`;
-}
-  let curKey=null;
-async function vContent(){
-  const { data:keys } = await sb.from('content_keys')
-    .select('key,screen,description,tier,is_safety_critical').order('tier').order('key');
-  const { data:vals } = await sb.from('content_values')
-    .select('key,value,version,status').eq('status','published');
-  const cur={}; for(const v of (vals||[])) cur[v.key]=v;
-  const TC={A:['أ','var(--green)','var(--greenLt)'],B:['ب','var(--red)','var(--redLt)'],
-    C:['ج','var(--blue)','var(--blueLt)']};
-  $('#view').innerHTML=`<div class="grid">
-    <div class="card"><table><thead><tr><th>المفتاح</th><th>الشاشة</th>
-    <th>النص المنشور</th><th>الطبقة</th></tr></thead><tbody>
-    ${(keys||[]).map(k=>{const t=TC[k.tier];return `<tr data-k="${esc(k.key)}" style="cursor:pointer"
-      class="${k.key===curKey?'sel':''}">
-      <td><b style="font-size:12px">${esc(k.key)}</b></td>
-      <td class="muted">${esc(k.screen)}</td>
-      <td>${esc(cur[k.key]?.value||'—')}</td>
-      <td><span class="pill" style="color:${t[1]};background:${t[2]}">${t[0]}</span>
-      ${k.is_safety_critical?'<span class="pill" style="color:var(--red)">حرج</span>':''}</td></tr>`;}).join('')}
-    </tbody></table></div>
-    <div id="ed" class="card"><p class="muted">اختر مفتاحاً من الجدول لتحريره</p></div></div>`;
-  $('#view').querySelector('tbody').onclick = e => {
-    const tr=e.target.closest('tr'); if(!tr) return;
-    curKey=tr.dataset.k;
-    [...tr.parentNode.children].forEach(x=>x.classList.toggle('sel',x.dataset.k===curKey));
-    editor(keys.find(k=>k.key===curKey),cur[curKey]);
-    $('#ed').scrollIntoView({behavior:'smooth'});
-  };
-  if(curKey){const k=keys.find(x=>x.key===curKey); if(k) editor(k,cur[curKey]);}
-}
-function editor(k,v){
-  const crit=k.is_safety_critical;
-  $('#ed').innerHTML=`<b style="font-size:14px">${esc(k.key)}</b>
-    <p class="muted" style="margin:4px 0 10px">${esc(k.description||'')}</p>
-    ${crit?`<div class="warn">⚠ نص حرج للسلامة — تغييره يبدّل معنى تحذير صحي في التطبيق كله.
-      يُسجَّل التعديل باسمك، والسبب إلزامي.</div>`:''}
-    <label class="muted">النص المنشور حالياً</label>
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:9px;
-      padding:10px;margin:6px 0 14px;font-size:13px">${esc(v?.value||'— لا يوجد —')}</div>
-    <label class="muted">النص الجديد</label>
-    <textarea id="nv">${esc(v?.value||'')}</textarea>
-    <label class="muted" style="display:block;margin-top:12px">سبب التغيير
-      ${crit?'<span style="color:var(--red)">· إلزامي</span>':'(اختياري)'}</label>
-    <input id="nn" placeholder="اشرح سبب التعديل...">
-    <div class="row" style="margin-top:16px">
-      <button class="btn" id="pub">نشر للتطبيق</button>
-      <button class="btn sec" id="drf">حفظ كمسودة</button></div>
-    <p id="cmsg" style="font-size:12px;margin-top:10px"></p>`;
-  const msg=(t,c)=>{const e=$('#cmsg');e.textContent=t;e.style.color=c;};
-  const save = async st => {
-    const val=$('#nv').value.trim(), note=$('#nn').value.trim();
-    if(!val) return msg('اكتب النص أولاً','var(--red)');
-    if(crit && !note) return msg('السبب إلزامي للنصوص الحرجة','var(--red)');
-    const { error } = await sb.from('content_values').insert({
-      key:k.key, locale:'ar', value:val, version:(v?.version||0)+1,
-      status:st, change_note:note||null,
-      updated_by:(await sb.auth.getUser()).data.user.id });
-    if(error) return msg(error.message,'var(--red)');
-    msg(st==='published'?'✓ نُشر':'✓ حُفظ كمسودة','var(--green)');
-    setTimeout(vContent,900);
-  };
-  $('#pub').onclick=()=>save('published');
-  $('#drf').onclick=()=>save('draft');
-}async function vBanners(){
-  const { data:bs } = await sb.from('banners').select('*,places(name_ar)').order('sort_order');
-  const { data:pl } = await sb.from('places').select('id,name_ar').order('name_ar');
-  $('#view').innerHTML=`<div class="grid"><div>
-    <div class="card" style="margin-bottom:20px"><b>البنرات في الشريط المتحرك</b>
-    <p class="muted" style="margin:4px 0 14px">تتناوب أعلى الشاشة الرئيسية كل ٥ ثوانٍ</p>
-    ${(bs||[]).length?(bs||[]).map((b,i)=>`<div class="row" style="padding:12px 0;
-      border-top:${i?'1px solid var(--border)':'none'};flex-wrap:wrap">
-      <img class="thumb" src="${esc(b.image_url)}" alt="">
-      <div style="flex:1;min-width:120px"><b style="font-size:13px">${esc(b.title_ar||'بلا عنوان')}</b>
-      <div class="muted">${esc(b.places?.name_ar||'—')} · ترتيب ${b.sort_order}</div>
-      <div class="muted">${b.impressions} ظهور · ${b.clicks} نقرة</div></div>
-      <button class="btn sec bt" data-id="${b.id}" data-a="${b.is_active}">${b.is_active?'إيقاف':'تفعيل'}</button>
-      <button class="btn dgr bd" data-id="${b.id}">حذف</button></div>`).join('')
-      :'<p class="muted">لا توجد بنرات بعد</p>'}</div>
-    <div class="card"><b>رفع بنر جديد</b>
-      <div class="drop" style="margin:14px 0" id="dz">اضغط لاختيار صورة الإعلان<br>
-      <span style="font-weight:400;color:var(--grey)">PNG أو JPG · ١٠٥٠×٣٩٦ · حتى ٢ ميجابايت</span></div>
-      <input type="file" id="fl" accept="image/*" hidden>
-      <img id="pv" style="width:100%;border-radius:10px;display:none;margin-bottom:12px">
-      <label class="muted">عنوان البنر</label><input id="bt" placeholder="تجربة أرمنية فاخرة وآمنة">
-      <label class="muted" style="display:block;margin-top:10px">المطعم المرتبط</label>
-      <select id="bp"><option value="">— بلا ربط —</option>
-      ${(pl||[]).map(p=>`<option value="${p.id}">${esc(p.name_ar)}</option>`).join('')}</select>
-      <label class="muted" style="display:block;margin-top:10px">الترتيب</label>
-      <input id="bo" type="number" value="${(bs||[]).length+1}">
-      <button class="btn" id="bup" style="width:100%;margin-top:14px">رفع ونشر</button>
-      <p id="bmsg" style="font-size:12px;margin-top:10px"></p></div></div>
-    <div class="card"><b>مواصفات ملف الإعلان</b>
-      <p class="muted" style="margin:4px 0 12px">أرسلها للمطعم</p>
-      <div class="spec"><b>١٠٥٠ × ٣٩٦ بكسل</b><span>النسبة ٢٫٦٥ : ١ · دقة @3x</span></div>
-      <div class="sl"><span class="muted">الصيغة</span><b>PNG أو JPG</b></div>
-      <div class="sl"><span class="muted">الحجم الأقصى</span><b>٢ ميجابايت</b></div>
-      <div class="sl"><span class="muted">المنطقة الآمنة</span><b>٤٠ بكسل من كل جهة</b></div>
-      <div class="sl"><span class="muted">أصغر خط</span><b>٢٤ بكسل</b></div>
-      <div class="sl"><span class="muted">العرض في التطبيق</span><b>٣٥٠ × ١٣٢ نقطة</b></div></div></div>`;
-  $('#dz').onclick=()=>$('#fl').click();
-  $('#fl').onchange=e=>{const f=e.target.files[0]; if(!f) return;
-    $('#pv').src=window.URL.createObjectURL(f); $('#pv').style.display='block';};
-  const bm=(t,c)=>{const x=$('#bmsg');x.textContent=t;x.style.color=c;};
-  $('#bup').onclick = async () => {
-    const f=$('#fl').files[0];
-    if(!f) return bm('اختر صورة أولاً','var(--red)');
-    if(f.size>2097152) return bm('الحجم أكبر من ٢ ميجابايت','var(--red)');
-    bm('جارِ الرفع…','var(--grey)');
-    const name=Date.now()+'_'+f.name.replace(/[^\w.]/g,'_');
-    const up=await sb.storage.from('banners').upload(name,f);
-    if(up.error) return bm(up.error.message,'var(--red)');
-    const url=sb.storage.from('banners').getPublicUrl(name).data.publicUrl;
-    const { error } = await sb.from('banners').insert({
-      title_ar:$('#bt').value.trim()||null, place_id:$('#bp').value||null,
-      image_url:url, image_width:1050, image_height:396,
-      link_type:$('#bp').value?'place':'none', link_value:$('#bp').value||null,
-      sort_order:+$('#bo').value||1, is_active:true,
-      created_by:(await sb.auth.getUser()).data.user.id });
-    if(error) return bm(error.message,'var(--red)');
-    bm('✓ رُفع ونُشر','var(--green)'); setTimeout(vBanners,800);
-  };
-  $('#view').onclick = async e => {
-    const t=e.target.closest('.bt'), d=e.target.closest('.bd');
-    if(t){ await sb.from('banners').update({is_active:t.dataset.a!=='true'}).eq('id',t.dataset.id); vBanners(); }
-    if(d && confirm('حذف هذا البنر نهائياً؟')){
-      await sb.from('banners').delete().eq('id',d.dataset.id); vBanners(); }
-  };
-}
-
-async function vSubs(){
-  const { data:s } = await sb.from('place_submissions').select('*')
-    .eq('status','pending').order('created_at',{ascending:false});
-  const LV={SEPARATE_PREP:['آمن','var(--green)','var(--greenLt)'],
-    SHARED_PREP:['مشتركة','var(--amber)','var(--amberLt)'],
-    UNKNOWN:['غير معروف','var(--grey)','var(--bg)']};
-  $('#view').innerHTML=`<div class="card"><b>مساهمات تنتظر المراجعة (${(s||[]).length})</b>
-    <table style="margin-top:14px"><thead><tr><th>المكان</th><th>المدينة</th><th>النوع</th>
-    <th>التصنيف</th><th>الأطباق</th><th>الإجراء</th></tr></thead><tbody>
-    ${(s||[]).map(r=>{const l=LV[r.claimed_safety];return `<tr>
-      <td><b>${esc(r.name)}</b><div class="muted">${esc(r.note||'')}</div></td>
-      <td>${esc(r.city)}</td><td>${esc(r.place_type)}</td>
-      <td><span class="pill" style="color:${l[1]};background:${l[2]}">${l[0]}</span></td>
-      <td class="muted">${esc((r.suggested_dishes||[]).join('، '))}</td>
-      <td><button class="btn ap" data-id="${r.id}">اعتماد</button>
-      <button class="btn dgr rj" data-id="${r.id}">رفض</button></td></tr>`;}).join('')
-      ||'<tr><td colspan="6" class="muted">لا توجد مساهمات معلّقة</td></tr>'}
-    </tbody></table></div>`;
-  $('#view').onclick = async e => {
-    const a=e.target.closest('.ap'), r=e.target.closest('.rj');
-    if(!a && !r) return;
-    if(a){ const { error } = await sb.rpc('approve_submission',{ p_sub_id:a.dataset.id });
-      if(error) alert(error.message); vSubs(); }
-    if(r){ const why=prompt('سبب الرفض؟'); if(!why) return;
-      const { error } = await sb.rpc('reject_submission',{ p_sub_id:r.dataset.id, p_note:why });
-      if(error) alert(error.message); vSubs(); }
-  };
-}
-
-async function vPlaces(){
-  const me = (await sb.auth.getUser()).data.user;
-  const { data:mp } = await sb.from('profiles').select('role').eq('id',me.id).maybeSingle();
-  const isAdmin = mp?.role === 'admin';
-  const { data:p } = await sb.from('places')
-    .select('id,name_ar,city,status,dishes_count,computed_safety_status,override_safety_status,override_reason,safe_experience_pct,safety_votes_count')
-    .order('safety_votes_count',{ascending:false});
-  // المنشور أولاً، والمؤرشف في الأسفل
-  const P=(p||[]).slice().sort((a,b)=>
-    (a.status==='published'?0:1)-(b.status==='published'?0:1));
-  const N={SEPARATE_PREP:['آمن للسيلياك','var(--green)','var(--greenLt)'],
-    SHARED_PREP:['تحقّق قبل الطلب','var(--amber)','var(--amberLt)'],
-    UNKNOWN:['غير معروف','var(--grey)','var(--bg)']};
-  $('#view').innerHTML=`<div class="card"><b>الأماكن</b>
-    <p class="muted" style="margin:4px 0 14px">التجاوز اليدوي يُقفل التصنيف ويستوجب سبباً ·
-      الأرشفة تُخفي المكان من التطبيق وتُبقي بياناته${isAdmin?' · الحذف نهائي ولا يُسترجع':''}</p>
-    <table><thead><tr><th>المكان</th><th>المدينة</th><th>محسوب تلقائياً</th>
-    <th>تجاوز يدوي</th><th>تجارب الأمان</th><th>الأمان</th><th>إدارة</th></tr></thead><tbody>
-    ${P.map(x=>{const c=N[x.computed_safety_status],
-      o=x.override_safety_status?N[x.override_safety_status]:null,
-      arc=x.status!=='published';
-      return `<tr${arc?' style="opacity:.55"':''}><td><b>${esc(x.name_ar)}</b>
-      ${arc?`<span class="pill" style="color:var(--grey);background:var(--bg);margin-right:6px">مؤرشف</span>`:''}</td>
-      <td>${esc(x.city)}</td>
-      <td><span class="pill" style="color:${c[1]};background:${c[2]}">${c[0]}</span></td>
-      <td>${o?`<span class="pill" style="color:${o[1]};background:${o[2]}">${o[0]}</span>
-        <div class="muted">${esc(x.override_reason||'')}</div>`:'<span class="muted">—</span>'}</td>
-      <td>${x.safe_experience_pct?x.safe_experience_pct+'٪ · '+x.safety_votes_count:'—'}</td>
-      <td>${o?`<button class="btn sec clr" data-id="${x.id}">إلغاء التجاوز</button>`
-        :`<button class="btn sec ovr" data-id="${x.id}">تجاوز</button>`}</td>
-      <td><div class="row" style="gap:6px;flex-wrap:wrap">
-        <button class="btn sec dsh" data-id="${x.id}" data-n="${esc(x.name_ar)}"
-          >الأطباق${x.dishes_count?' · '+x.dishes_count:''}</button>
-        <button class="btn sec arc" data-id="${x.id}" data-to="${arc?'published':'archived'}"
-          >${arc?'إرجاع':'أرشفة'}</button>
-        ${isAdmin?`<button class="btn dgr del" data-id="${x.id}">حذف</button>`:''}
-      </div></td></tr>`;}).join('')}
-    </tbody></table></div>`;
-  $('#view').onclick = async e => {
-    const o=e.target.closest('.ovr'), c=e.target.closest('.clr'),
-      a=e.target.closest('.arc'), d=e.target.closest('.del'),
-      k=e.target.closest('.dsh');
-    if(k) return vDishes(k.dataset.id, k.dataset.n);
-    if(o){
-      const v=prompt('التصنيف الجديد:\n1 = آمن للسيلياك\n2 = تحقّق قبل الطلب\n3 = غير معروف');
-      const map={'1':'SEPARATE_PREP','2':'SHARED_PREP','3':'UNKNOWN'};
-      if(!map[v]) return;
-      const why=prompt('سبب التجاوز (إلزامي):');
-      if(!why||!why.trim()) return alert('السبب إلزامي');
-      const { error } = await sb.from('places').update({override_safety_status:map[v],
-        override_reason:why.trim(), override_by:(await sb.auth.getUser()).data.user.id })
-        .eq('id',o.dataset.id);
-      if(error) alert(error.message);
-      vPlaces();
-    }
-    if(c && confirm('إرجاع التصنيف للحساب التلقائي؟')){
-      await sb.from('places').update({override_safety_status:null,override_reason:null,
-        override_by:null,override_at:null}).eq('id',c.dataset.id);
-      vPlaces();
-    }
-    if(a){
-      const to=a.dataset.to;
-      if(!confirm(to==='archived'
-        ? 'أرشفة المكان؟ يختفي من التطبيق وتبقى بياناته وتصويتاته، ويمكن إرجاعه.'
-        : 'إرجاع المكان للتطبيق؟')) return;
-      const { error } = await sb.from('places').update({status:to}).eq('id',a.dataset.id);
-      if(error) return alert(error.message);
-      vPlaces();
-    }
-    if(d) await delPlace(d.dataset.id);
-  };
-}
-
-/// الحذف النهائي — معاينة من الخادم ثم تأكيد بكتابة الاسم
-async function delPlace(id){
-  const { data, error } = await sb.rpc('admin_delete_place',
-    { p_place:id, p_confirm:false });
-  if(error) return alert(error.message.includes('ADMIN_ONLY')
-    ? 'الحذف النهائي متاح لمدير النظام فقط' : error.message);
-  const typed = prompt(
-    `سيُحذف نهائياً: ${data.name}\n\n`+
-    `• ${data.dishes} طبقاً\n`+
-    `• ${data.votes} تصويتاً من المستخدمين\n`+
-    `• محفوظ عند ${data.saved} مستخدم\n\n`+
-    `لا يمكن التراجع. للأرشفة بدل الحذف أغلق هذه النافذة واضغط «أرشفة».\n\n`+
-    `اكتب اسم المكان للتأكيد:`);
-  if(typed===null) return;
-  if(typed.trim()!==String(data.name).trim())
-    return alert('الاسم غير مطابق — أُلغي الحذف');
-  const r = await sb.rpc('admin_delete_place',{ p_place:id, p_confirm:true });
-  if(r.error) return alert(r.error.message);
-  alert(`حُذف ${r.data.name}`);
-  vPlaces();
-}
-
-/// أطباق مكان واحد — أرشفة وحذف
-async function vDishes(placeId, placeName){
-  const me = (await sb.auth.getUser()).data.user;
-  const { data:mp } = await sb.from('profiles').select('role').eq('id',me.id).maybeSingle();
-  const isAdmin = mp?.role === 'admin';
-  const { data:D, error } = await sb.from('dishes')
-    .select('id,name_ar,price,currency,status,dish_safety_status,safety_votes_count,ratings_count,avg_rating')
-    .eq('place_id',placeId).order('name_ar');
-  if(error) { $('#view').innerHTML=`<div class="card">${esc(error.message)}</div>`; return; }
-  const N={SEPARATE_PREP:['آمن','var(--green)','var(--greenLt)'],
-    SHARED_PREP:['تحقّق','var(--amber)','var(--amberLt)'],
-    UNKNOWN:['غير معروف','var(--grey)','var(--bg)']};
-  $('#view').innerHTML=`<div class="card">
-    <div class="row" style="margin-bottom:4px">
-      <button class="btn sec bk">رجوع للأماكن</button>
-      <div class="sp"></div><b>أطباق ${esc(placeName)}</b></div>
-    <p class="muted" style="margin:4px 0 14px">${(D||[]).length} طبقاً ·
-      الأرشفة تُخفي الطبق من التطبيق وتُبقي تقييماته</p>
-    ${(D||[]).length?`<table><thead><tr><th>الطبق</th><th>السعر</th><th>الأمان</th>
-      <th>التقييم</th><th>تجارب</th><th>إدارة</th></tr></thead><tbody>
-    ${D.map(x=>{const c=N[x.dish_safety_status]||N.UNKNOWN, arc=x.status!=='published';
-      return `<tr${arc?' style="opacity:.55"':''}>
-      <td><b>${esc(x.name_ar)}</b>${arc?`<span class="pill" style="color:var(--grey);background:var(--bg);margin-right:6px">مؤرشف</span>`:''}</td>
-      <td>${x.price?esc(x.price)+' '+esc(x.currency||'ر.س'):'—'}</td>
-      <td><span class="pill" style="color:${c[1]};background:${c[2]}">${c[0]}</span></td>
-      <td>${x.ratings_count?Number(x.avg_rating||0).toFixed(1)+' · '+x.ratings_count:'—'}</td>
-      <td>${x.safety_votes_count||0}</td>
-      <td><div class="row" style="gap:6px;flex-wrap:wrap">
-        <button class="btn sec darc" data-id="${x.id}" data-to="${arc?'published':'archived'}"
-          >${arc?'إرجاع':'أرشفة'}</button>
-        ${isAdmin?`<button class="btn dgr ddel" data-id="${x.id}">حذف</button>`:''}
-      </div></td></tr>`;}).join('')}</tbody></table>`
-      :'<p class="muted">لا أطباق لهذا المكان بعد</p>'}</div>`;
-  $('#view').onclick = async e => {
-    if(e.target.closest('.bk')) return vPlaces();
-    const a=e.target.closest('.darc'), d=e.target.closest('.ddel');
-    if(a){
-      const to=a.dataset.to;
-      if(!confirm(to==='archived'
-        ? 'أرشفة الطبق؟ يختفي من التطبيق وتبقى تقييماته، ويمكن إرجاعه.'
-        : 'إرجاع الطبق للتطبيق؟')) return;
-      const { error } = await sb.from('dishes').update({status:to}).eq('id',a.dataset.id);
-      if(error) return alert(error.message);
-      vDishes(placeId, placeName);
-    }
-    if(d){
-      const { data, error } = await sb.rpc('admin_delete_dish',
-        { p_dish:d.dataset.id, p_confirm:false });
-      if(error) return alert(error.message.includes('ADMIN_ONLY')
-        ? 'الحذف النهائي متاح لمدير النظام فقط' : error.message);
-      if(!confirm(`حذف «${data.name}» نهائياً؟\n\n`+
-        `سيسقط معه ${data.votes} تصويتاً، ولا يمكن التراجع.\n`+
-        `للإخفاء فقط استخدم «أرشفة».`)) return;
-      const r = await sb.rpc('admin_delete_dish',{ p_dish:d.dataset.id, p_confirm:true });
-      if(r.error) return alert(r.error.message);
-      vDishes(placeId, placeName);
-    }
-  };
-}
-  async function vMod(){
-  const me = (await sb.auth.getUser()).data.user;
-  const { data:mp } = await sb.from('profiles').select('role').eq('id',me.id).maybeSingle();
-  const isAdmin = mp?.role === 'admin';
-  const [rp,st] = await Promise.all([
-    sb.from('reports').select('*,places(name_ar)').eq('status','open').order('created_at',{ascending:false}),
-    sb.rpc('admin_user_stats')]);
-  const R = rp.data||[], s = (st.data||[])[0]||{};
-  const K=[['إجمالي المستخدمين',s.total??0,'var(--green)'],
-    ['مرضى سيلياك',s.celiac??0,'var(--green)'],
-    ['محظورون',s.banned??0,'var(--red)'],
-    ['الطاقم',s.admins??0,'var(--blue)'],
-    ['جدد خلال ٧ أيام',s.new_7d??0,'var(--amber)']];
-
-  $('#view').innerHTML=`
-  <div class="card" style="margin-bottom:20px"><b>بلاغات تنتظر المراجعة (${R.length})</b>
-    <p class="muted" style="margin:4px 0 14px">البلاغات الصحية لها أولوية</p>
-    ${R.length?R.map(r=>`<div style="padding:14px 0;border-top:1px solid var(--border)">
-      <div class="row" style="flex-wrap:wrap;margin-bottom:8px">
-        <span class="pill" style="color:var(--red);background:var(--redLt)">${esc(r.reason)}</span>
-        <span class="muted">${esc(r.places?.name_ar||'—')} · ${({vote:'تجربة',place:'مكان',photo:'صورة',user:'مستخدم'})[r.target_type]||''}</span></div>
-      <div style="font-size:13px;margin-bottom:10px">${esc(r.detail||'')}</div>
-      <div class="row" style="flex-wrap:wrap">
-        <button class="btn dgr rd" data-id="${r.id}">حذف المحتوى</button>
-        <button class="btn sec ri" data-id="${r.id}">تجاهل البلاغ</button></div></div>`).join('')
-      :'<p class="muted">لا توجد بلاغات مفتوحة ✓</p>'}</div>
-
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px">
-    ${K.map(k=>`<div class="card" style="padding:15px">
-      <b style="font-size:24px;display:block;color:${k[2]}">${k[1]}</b>
-      <span class="muted">${k[0]}</span></div>`).join('')}</div>
-
-  ${isAdmin?`<div class="card" style="margin-bottom:18px">
-    <b style="font-size:14px">ترقية مشرف جديد</b>
-    <p class="muted" style="margin:5px 0 12px">
-      لا يُنشأ الحساب من هنا — يسجّل الشخص من التطبيق أولاً ثم تُرقّيه ببريده.
-      <b>مدير</b> يملك كل شيء، و<b>مشرف</b> يراجع المحتوى دون إدارة الأدوار.</p>
-    <div class="row">
-      <input id="pe" placeholder="البريد الإلكتروني" style="flex:2;min-width:190px">
-      <select id="pr" style="flex:1;min-width:130px">
-        <option value="moderator">مشرف</option>
-        <option value="admin">مدير</option>
-        <option value="user">مستخدم عادي</option></select>
-      <button class="btn" id="pgo">تطبيق</button></div>
-    <p id="pmsg" style="font-size:12px;margin-top:10px"></p></div>`:''}
-
-  <div class="card">
-    <div class="row" style="margin-bottom:14px">
-      <b style="font-size:14px">المستخدمون</b><div class="sp"></div>
-      <input id="uq" placeholder="ابحث بالاسم أو البريد…" style="max-width:260px"></div>
-    <div id="utbl"><p class="muted">جارِ التحميل…</p></div></div>`;
-
-  const RN={admin:'مدير',moderator:'مشرف',user:'مستخدم'};
-  const fdate = d => d ? new Date(d).toLocaleDateString('ar-SA') : '—';
-
-  async function loadUsers(q){
-    const { data, error } = await sb.rpc('admin_list_users',{ p_search:q||null });
-    if(error){ $('#utbl').innerHTML=`<p style="color:var(--red);font-size:12px">${esc(error.message)}</p>`; return; }
-    const U=data||[];
-    if(!U.length){ $('#utbl').innerHTML='<p class="muted">لا نتائج</p>'; return; }
-    $('#utbl').innerHTML=`<table><thead><tr>
-      <th>المستخدم</th><th>البريد</th><th>المدينة</th><th>الجنس</th><th>سيلياك</th>
-      <th>أصوات</th><th>إضافات</th><th>الدور</th><th>التسجيل</th><th>آخر دخول</th>
-      <th>الحالة</th><th>إجراء</th></tr></thead><tbody>
-      ${U.map(u=>`<tr>
-        <td><b>${esc(u.full_name||'مستخدم')}</b></td>
-        <td class="muted" style="direction:ltr;text-align:right">${esc(u.email)}</td>
-        <td>${esc(u.city||'—')}</td>
-        <td>${u.gender==='male'?'ذكر':u.gender==='female'?'أنثى':'—'}</td>
-        <td>${u.is_celiac?'<span class="pill" style="color:var(--green);background:var(--greenLt)">نعم</span>':'<span class="muted">—</span>'}</td>
-        <td><b>${u.votes_count}</b></td><td><b>${u.subs_count}</b></td>
-        <td>${RN[u.role]||u.role}</td>
-        <td class="muted">${fdate(u.created_at)}</td>
-        <td class="muted">${fdate(u.last_sign_in_at)}</td>
-        <td>${u.is_banned
-          ?'<span class="pill" style="color:var(--red);background:var(--redLt)">محظور</span>'
-          :'<span class="pill" style="color:var(--green);background:var(--greenLt)">نشط</span>'}</td>
-        <td>${!isAdmin?'<span class="muted">—</span>':`
-          <button class="btn sec urn" data-id="${u.id}" data-n="${esc(u.full_name||'')}">اسم</button>
-          ${u.id===me.id?'':`<button class="btn ${u.is_banned?'sec':'dgr'} ubn"
-            data-id="${u.id}" data-b="${u.is_banned}">${u.is_banned?'رفع':'حظر'}</button>`}`}
-        </td></tr>`).join('')}</tbody></table>`;
+let turn = 0;
+async function render(keep) {
+  cur = (location.hash.slice(2) || 'home').split('/').map(decodeURIComponent);
+  const n = NAV.find(x => x[0] === cur[0]);
+  if (!VIEW[cur[0]] || (n?.[3] && !S.admin)) cur = ['home'];
+  marks();
+  const t = ++turn, v = $('#v'), y = scrollY;
+  if (keep !== true) v.innerHTML = loader;
+  try {
+    const h = await VIEW[cur[0]](cur[1]);
+    if (t !== turn) return;
+    v.innerHTML = h; scrollTo(0, keep === true ? y : 0); AFTER[cur[0]]?.();
+    const c = $('.chip[aria-pressed=true]', v); if (c) c.scrollIntoView({ inline: 'center', block: 'nearest' });
+  } catch (e) {
+    if (t === turn) v.innerHTML = empty(esc(ar(e)), `<button class="btn soft" data-act="reload">إعادة المحاولة</button>`);
   }
-  loadUsers('');
-
-  let ut=null;
-  $('#uq').oninput = e => { clearTimeout(ut); const v=e.target.value;
-    ut=setTimeout(()=>loadUsers(v),350); };
-
-  if(isAdmin) $('#pgo').onclick = async () => {
-    const m=$('#pmsg'), em=$('#pe').value.trim();
-    if(!em){ m.style.color='var(--red)'; m.textContent='اكتب البريد'; return; }
-    m.style.color='var(--grey)'; m.textContent='جارِ التنفيذ…';
-    const { error } = await sb.rpc('admin_set_role',{ p_email:em, p_role:$('#pr').value });
-    if(error){ m.style.color='var(--red)'; m.textContent=error.message; return; }
-    m.style.color='var(--green)'; m.textContent='✓ تم تحديث الدور';
-    $('#pe').value=''; vMod();
-  };
-
-  $('#view').onclick = async e => {
-    const d=e.target.closest('.rd'), i=e.target.closest('.ri'),
-          b=e.target.closest('.ubn'), r=e.target.closest('.urn');
-    if(!d && !i && !b && !r) return;
-    if(d && confirm('إخفاء المحتوى المبلَّغ عنه من التطبيق وإغلاق البلاغ؟')){
-      const x=R.find(q=>q.id===d.dataset.id);
-      // التجربة تُزال والمكان يُؤرشف، وكلاهما يختفي من التطبيق ويمكن إرجاعه
-      const del=x.target_type==='vote' ? await sb.from('votes').update({status:'removed'}).eq('id',x.target_id)
-        : x.target_type==='place' ? await sb.from('places').update({status:'archived'}).eq('id',x.target_id) : {};
-      if(del.error){ alert(del.error.message); return; }
-      await sb.from('reports').update({status:'resolved',resolution:'حُذف المحتوى',
-        resolved_by:me.id,resolved_at:new Date().toISOString()}).eq('id',d.dataset.id); vMod(); }
-    if(i){ const x=R.find(q=>q.id===i.dataset.id);
-      // تجربة حُجبت تلقائيًا ثم تبيّن أنها سليمة ترجع للنشر
-      if(x.target_type==='vote') await sb.from('votes').update({status:'published'}).eq('id',x.target_id).eq('status','flagged');
-      await sb.from('reports').update({status:'ignored',resolution:'بلاغ غير صحيح',
-      resolved_by:me.id,resolved_at:new Date().toISOString()}).eq('id',i.dataset.id); vMod(); }
-    if(b){ const ban=b.dataset.b!=='true';
-      if(!confirm(ban?'حظر هذا المستخدم؟ لن يستطيع التصويت أو الإضافة.':'رفع الحظر؟')) return;
-      const { error } = await sb.rpc('admin_set_ban',{ p_user:b.dataset.id, p_banned:ban });
-      if(error) return alert(error.message);
-      vMod(); }
-    if(r){ const nm=prompt('الاسم الجديد:', r.dataset.n);
-      if(nm===null || !nm.trim()) return;
-      const { error } = await sb.rpc('admin_set_name',{ p_user:r.dataset.id, p_name:nm.trim() });
-      if(error) return alert(error.message);
-      loadUsers($('#uq').value); }
-  };
 }
-
-async function vNotif(){
-  const [cp,pl,us] = await Promise.all([
-    sb.from('notification_campaigns').select('*').order('created_at',{ascending:false}),
-    sb.from('places').select('id,name_ar').order('name_ar'),
-    sb.from('profiles').select('id,is_celiac')]);
-  const C=cp.data||[], P=pl.data||[], U=us.data||[];
-  const ST={draft:['مسودة','var(--grey)','var(--bg)'],
-    scheduled:['مجدولة','var(--amber)','var(--amberLt)'],
-    sent:['مُرسلة','var(--green)','var(--greenLt)'],
-    cancelled:['ملغاة','var(--red)','var(--redLt)']};
-  $('#view').innerHTML=`
-  <div class="warn" style="background:var(--amberLt);color:var(--amber)">
-    ⏳ خدمة الإرسال (FCM) لم تُفعّل بعد — تحتاج مفتاح APNs من حساب آبل.
-    الحملات تُحفظ الآن كاملةً وتُرسل فور التفعيل.</div>
-  <div class="grid"><div>
-    <div class="card" style="margin-bottom:20px"><b>حملة إشعار جديدة</b>
-      <p class="muted" style="margin:4px 0 14px">تصل أجهزة المستخدمين المطابقين</p>
-      <label class="muted">عنوان الإشعار</label>
-      <input id="nt" placeholder="جرّب قائمة لوسين الجديدة">
-      <label class="muted" style="display:block;margin-top:12px">نص الإشعار</label>
-      <textarea id="nb" placeholder="مطعم لوسين أضاف ٦ أطباق آمنة معتمدة..."></textarea>
-      <label class="muted" style="display:block;margin-top:12px">الجمهور المستهدف</label>
-      <select id="na">
-        <option value="all">الجميع (${U.length})</option>
-        <option value="celiac_only">مرضى السيلياك فقط (${U.filter(u=>u.is_celiac).length})</option>
-        <option value="city">حسب المدينة</option>
-        <option value="saved_place">من حفظوا مكاناً معيّناً</option></select>
-      <label class="muted" style="display:block;margin-top:12px">الوجهة عند الضغط</label>
-      <select id="nd"><option value="none">لا شيء</option>
-        ${P.map(p=>`<option value="${p.id}">صفحة — ${esc(p.name_ar)}</option>`).join('')}</select>
-      <div class="row" style="margin-top:16px;flex-wrap:wrap">
-        <button class="btn" id="nsave">حفظ الحملة</button>
-        <button class="btn sec" disabled>إرسال — معطّل</button></div>
-      <p id="nmsg" style="font-size:12px;margin-top:10px"></p></div>
-    <div class="card"><b>الحملات (${C.length})</b>
-      <table style="margin-top:12px"><thead><tr><th>العنوان</th><th>الجمهور</th>
-      <th>الوصول المقدّر</th><th>الحالة</th><th></th></tr></thead><tbody>
-      ${C.map(x=>{const s=ST[x.status]||ST.draft;return `<tr>
-        <td><b>${esc(x.title_ar)}</b><div class="muted">${esc(x.body_ar).slice(0,50)}…</div></td>
-        <td class="muted">${x.audience_type==='celiac_only'?'سيلياك':x.audience_type==='all'?'الجميع':esc(x.audience_type)}</td>
-        <td>${x.estimated_reach}</td>
-        <td><span class="pill" style="color:${s[1]};background:${s[2]}">${s[0]}</span></td>
-        <td><button class="btn dgr cdel" data-id="${x.id}">حذف</button></td></tr>`;}).join('')
-        ||'<tr><td colspan="5" class="muted">لا توجد حملات بعد</td></tr>'}
-      </tbody></table></div></div>
-  <div class="card"><b>الإشعارات التلقائية</b>
-    <p class="muted" style="margin:4px 0 14px">يرسلها النظام بلا تدخل</p>
-    ${[['تغيّر تصنيف مكان محفوظ','تنبيه صحي — لا يمكن للمستخدم إيقافه',true],
-       ['قبول مكان أضافه المستخدم','',false],
-       ['رفض مكان مع بيان السبب','',false],
-       ['شكر عند بلوغ عدد تصويتات','',false],
-       ['حملات تسويقية','بحد أقصى ٢ أسبوعياً',false]]
-      .map((a,i)=>`<div style="padding:12px 0;border-top:${i?'1px solid var(--border)':'none'}">
-      <b style="font-size:12.5px">${a[0]}</b>
-      ${a[1]?`<div style="font-size:11px;color:${a[2]?'var(--red)':'var(--grey)'};margin-top:3px">${a[1]}</div>`:''}
-      ${a[2]?'<div><span class="pill" style="color:var(--red);background:var(--redLt);margin-top:6px">مقفل دائماً</span></div>':''}
-      </div>`).join('')}</div></div>`;
-  const nm=(t,c)=>{const x=$('#nmsg');x.textContent=t;x.style.color=c;};
-  $('#nsave').onclick = async () => {
-    const t=$('#nt').value.trim(), b=$('#nb').value.trim();
-    if(!t||!b) return nm('اكتب العنوان والنص','var(--red)');
-    const aud=$('#na').value;
-    const reach = aud==='celiac_only' ? U.filter(u=>u.is_celiac).length : U.length;
-    const { error } = await sb.from('notification_campaigns').insert({
-      title_ar:t, body_ar:b, audience_type:aud,
-      deeplink_type:$('#nd').value==='none'?'none':'place',
-      deeplink_value:$('#nd').value==='none'?null:$('#nd').value,
-      status:'draft', estimated_reach:reach,
-      created_by:(await sb.auth.getUser()).data.user.id });
-    if(error) return nm(error.message,'var(--red)');
-    nm('✓ حُفظت الحملة — ستُرسل فور تفعيل FCM','var(--green)');
-    setTimeout(vNotif,900);
-  };
-  $('#view').onclick = async e => {
-    const d=e.target.closest('.cdel');
-    if(d && confirm('حذف هذه الحملة؟')){
-      await sb.from('notification_campaigns').delete().eq('id',d.dataset.id); vNotif(); }
-  };
+const AFTER = {};
+const again = () => render(true);
+ACT.reload = () => render();
+ACT.hard = () => location.reload();
+async function badges() {
+  const o = await rpc('admin_overview');
+  S.badge = { review: o.pending + o.reports }; S.over = o; return o;
 }
-TABS.push(['rules','الكلمات والمدن']);
-render = function(){
-  $('#ttl').textContent=TABS.find(t=>t[0]===tab)[1];
-  $('#view').innerHTML='<p class="muted">جارِ التحميل…</p>';
-  ({home:vHome,content:vContent,banners:vBanners,subs:vSubs,
-    places:vPlaces,mod:vMod,notif:vNotif,rules:vRules})[tab]();
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const f = ACT[b.dataset.act]; if (!f) return;
+  b.disabled = true;
+  try { await f(b.dataset, b); } catch (x) { toast(ar(x), 1); } finally { b.disabled = false; }
+});
+document.addEventListener('change', async e => {
+  const f = ACT[e.target.dataset?.change]; if (!f) return;
+  try { await f(e.target.dataset, e.target); } catch (x) { toast(ar(x), 1); if (e.target.type === 'checkbox') e.target.checked = !e.target.checked; }
+});
+document.addEventListener('input', e => { const f = ACT[e.target.dataset?.input]; if (f) f(e.target.dataset, e.target); });
+addEventListener('hashchange', () => { state = {}; if (S.me) render(); });
+
+VIEW.more = async () => head('المزيد') + `<div class="list">${nav().filter(n => !['home', 'places', 'review', S.admin ? 'notif' : 'votes'].includes(n[0])).map(n =>
+  `<a class="li" href="#/${n[0]}"><span class="logo">${ic(n[2])}</span><span class="t"><b>${n[1]}</b></span>${ic('caret-left')}</a>`).join('')}</div>
+  <div class="acts"><button class="btn line" data-act="out">${ic('sign-out')}تسجيل الخروج</button></div>`;
+ACT.out = async () => { await sb.auth.signOut(); location.hash = ''; location.reload(); };
+
+/* ───────── الرئيسية ───────── */
+VIEW.home = async () => {
+  const o = await badges(); marks();
+  const L = n => o.safety?.[n] || 0;
+  const bars = (k, t) => { const d = o.days || [], m = Math.max(1, ...d.map(x => x[k])), s = d.reduce((a, x) => a + x[k], 0);
+    return `<div><div class="row"><b>${t}</b><span class="sp"></span><span class="muted">آخر 30 يوم: ${s}</span></div>
+      <div class="bars" role="img" aria-label="${t} خلال 30 يومًا، المجموع ${s}">${d.map(x => `<i style="--h:${x[k] / m * 100}" title="${date(x.d)}: ${x[k]}"></i>`).join('')}</div>
+      <div class="row muted"><span>${date(d[0]?.d)}</span><span class="sp"></span><span>اليوم</span></div></div>`; };
+  const todo = [
+    o.pending && ['a', 'storefront', `أماكن تنتظر موافقتك: ${o.pending}`, 'review'],
+    o.reports && ['r', 'flag', `بلاغات مفتوحة: ${o.reports}`, 'review/reports'],
+    o.unbacked && ['a', 'warning', `أطباق لها مستوى أمان بدون أي تجربة: ${o.unbacked}`, 'unbacked']].filter(Boolean);
+  const Q = [['newPlace', 'storefront', 'أضف مكان'], S.admin && ['newPush', 'bell', 'أرسل إشعار'], S.admin && ['newBanner', 'megaphone-simple', 'أضف إعلان']].filter(Boolean);
+  return `<div class="hero"><div><h1>هلا ${esc((S.me.full_name || '').split(' ')[0])}</h1><p>${o.devices} جهاز يستقبل إشعاراتك الحين</p></div>${leaf}</div>
+  <div class="todo">${todo.map(t => `<a class="${t[0]}" href="#/${t[3]}">${ic(t[1])}<span class="sp">${t[2]}</span>${ic('caret-left')}</a>`).join('') || `<a class="g" href="#/review">${ic('check-circle')}<span class="sp">ما فيه شي ينتظر مراجعتك</span></a>`}</div>
+  <div class="nums">${[['places', o.places, 'مكان منشور'], ['places', o.dishes, 'طبق'], ['votes', o.votes, 'تجربة'], ['users', o.users, `مستخدم، منهم ${o.celiac} سيلياك`]].map(x =>
+    `<a href="#/${x[0]}"><div class="big">${x[1]}</div><span class="muted">${x[2]}</span></a>`).join('')}</div>
+  <div class="acts sec">${Q.map(x => `<button class="btn soft" data-act="${x[0]}">${ic(x[1])}${x[2]}</button>`).join('')}</div>
+  <section class="sec"><h2 style="margin-bottom:12px">مستوى أمان الأماكن</h2><div class="meters">${['SEPARATE_PREP', 'SHARED_PREP', 'UNKNOWN'].map(s =>
+    `<div style="color:var(--${s === 'SEPARATE_PREP' ? 'green' : s === 'SHARED_PREP' ? 'amber' : 'grey'})">${mark(SAFE[s][2])}<b>${SAFE[s][0]}</b><span class="big">${L(s)}</span></div>`).join('')}</div></section>
+  <section class="sec charts">${bars('v', 'التجارب')}${bars('u', 'المسجّلون الجدد')}</section>`;
 };
 
-async function vRules(){
-  const me = (await sb.auth.getUser()).data.user;
-  const { data:mp } = await sb.from('profiles').select('role').eq('id',me.id).maybeSingle();
-  const isAdmin = mp?.role === 'admin';
-  const [bw,ct,held] = await Promise.all([
-    sb.from('banned_words').select('*').order('created_at',{ascending:false}),
-    sb.from('cities').select('*').order('sort_order').order('name_ar'),
-    sb.from('place_submissions').select('id').eq('status','pending')]);
-  const W=bw.data||[], C=ct.data||[], H=(held.data||[]).length;
+/* ───────── الأماكن ───────── */
+const PCOL = 'id,name_ar,name_en,cuisine,branch_label,short_note,city,place_type,logo_url,status,computed_safety_status,override_safety_status,override_reason,effective_safety_status,safe_experience_pct,safety_votes_count,dishes_count,avg_rating,ratings_count,lat,lng,created_at,submitted_by';
+const PF = [['all', 'المنشورة'], ['SEPARATE_PREP', 'آمن'], ['SHARED_PREP', 'تحقّق'], ['UNKNOWN', 'غير مؤكد'], ['nologo', 'بلا شعار'], ['archived', 'المخفية']];
+VIEW.places = async () => {
+  S.places = await q(sb.from('places').select(PCOL).order('safety_votes_count', { ascending: false }).limit(1000));
+  return head('الأماكن', add('newPlace', 'مكان')) + `<div class="stack"><label class="search">${ic('magnifying-glass')}<input type="search" placeholder="ابحث بالاسم أو المدينة" aria-label="بحث" data-input="pq" value="${esc(state.q || '')}"></label>
+    <div id="pc"></div></div><div id="pl" style="margin-top:14px"></div>`;
+};
+const pHit = (p, f) => f === 'archived' ? p.status !== 'published' : p.status === 'published' && (f === 'all' || (f === 'nologo' ? !logoUrl(p) : p.effective_safety_status === f));
+AFTER.places = () => {
+  const f = state.f || 'all', s = norm(state.q);
+  $('#pc').innerHTML = chips(PF.map(x => [...x, S.places.filter(p => pHit(p, x[0])).length]), f, 'pf');
+  const L = S.places.filter(p => pHit(p, f) && (!s || norm([p.name_ar, p.name_en, p.city, p.cuisine].join(' ')).includes(s)));
+  $('#pl').innerHTML = L.length ? `<div class="list">${L.map(p => `<a class="li" href="#/place/${p.id}">${pic(logoUrl(p))}<span class="t"><b>${esc(p.name_ar)}</b>
+    <span class="muted">${esc([p.city, p.branch_label !== p.city && p.branch_label].filter(Boolean).join('، '))} · ${p.dishes_count} طبق · ${p.safety_votes_count} تجربة</span></span>${safeTag(p.effective_safety_status)}</a>`).join('')}</div>` : empty('ما فيه أماكن هنا');
+};
+ACT.pf = d => { state.f = d.v; AFTER.places(); };
+ACT.pq = (d, e) => { state.q = e.value; AFTER.places(); };
+const cityOpts = async v => { const c = await q(sb.from('cities').select('name_ar').order('sort_order').order('name_ar')); const l = c.map(x => x.name_ar); if (v && !l.includes(v)) l.unshift(v); return l.map(x => [x, x]); };
+const placeBody = (p, cities) => `<div class="two">${fld('اسم المكان', 'name_ar', p.name_ar, 'required maxlength="80"')}${fld('الاسم بالإنجليزي', 'name_en', p.name_en, 'dir="ltr" maxlength="80"')}
+  ${sel('النوع', 'place_type', Object.entries(TYPE), p.place_type)}${sel('المدينة', 'city', cities, p.city)}
+  ${fld('نوع المطبخ', 'cuisine', p.cuisine, 'placeholder="برجر، آسيوي، ستيك"')}${fld('الفرع', 'branch_label', p.branch_label)}${area('ملاحظة تظهر في صفحة المكان', 'short_note', p.short_note)}</div>`;
+const clean = (v, k) => Object.fromEntries(k.map(x => [x, String(v[x] ?? '').trim() || null]));
+const PK = ['name_ar', 'name_en', 'place_type', 'city', 'cuisine', 'branch_label', 'short_note'];
+ACT.newPlace = async () => {
+  let id; const c = await cityOpts();
+  await form({ title: 'مكان جديد', ok: 'إضافة', body: placeBody({ place_type: 'restaurant', city: c[0]?.[0] }, c), submit: async v => {
+    const r = clean(v, PK);
+    id = (await q(sb.from('places').insert({ ...r, slug: 'p-' + crypto.randomUUID().slice(0, 13), logo_letter: r.name_ar[0], status: 'published' }).select('id').single())).id; } });
+  if (id) { toast('انضاف المكان، كمّل شعاره وأطباقه'); go('place/' + id); }
+};
+VIEW.place = async id => {
+  const [p, D, V, L] = await Promise.all([q(sb.from('places').select(PCOL).eq('id', id).single()), q(sb.from('dishes').select('*').eq('place_id', id).order('status').order('name_ar')),
+    q(sb.from('votes').select(VCOL).eq('place_id', id).order('created_at', { ascending: false }).limit(100)),
+    q(sb.from('safety_audit_log').select('*,profiles(full_name)').eq('place_id', id).order('created_at', { ascending: false }).limit(20))]);
+  const cities = await cityOpts(p.city); S.p = p; S.dishes = D; S.votes = V; const off = p.status !== 'published', o = p.override_safety_status;
+  return head(esc(p.name_ar), '', 'places') + `
+  ${off ? `<div class="note a" style="margin-bottom:18px">المكان مخفي عن التطبيق</div>` : ''}
+  <div class="row wrap" style="gap:18px">${pic(logoUrl(p), 'lg')}<div class="stack" style="gap:8px;justify-items:start">
+    ${safeTag(p.effective_safety_status)}<span class="muted">${p.safety_votes_count} تجربة${p.safe_experience_pct != null ? `، ${Math.round(p.safe_experience_pct)}% بلا أعراض` : ''}</span>
+    <div class="acts" style="margin:0"><button class="btn soft sm" data-act="logo">${ic('upload-simple')}تغيير الشعار</button>${p.logo_url ? `<button class="btn line sm" data-act="nologo">حذف الشعار</button>` : ''}</div></div></div>
+  <section class="sec"><h2 style="margin-bottom:12px">البيانات</h2><form id="pf" class="stack">${placeBody(p, cities)}<div><button class="btn">حفظ البيانات</button></div></form></section>
+  <section class="sec"><h2 style="margin-bottom:4px">مستوى الأمان</h2><p class="muted" style="margin-bottom:12px">${o ? `محدد يدويًا: ${esc(p.override_reason || '')}` : 'محسوب من تجارب المستخدمين'}</p>
+    <div class="acts" style="margin:0"><button class="btn soft" data-act="safety">${ic('pencil-simple')}تحديد يدوي</button>${o ? `<button class="btn line" data-act="autosafe">إرجاعه للتجارب</button>` : `<button class="btn line" data-act="recalc">إعادة الحساب من التجارب</button>`}</div></section>
+  <section class="sec"><h2 style="margin-bottom:12px">الموقع على الخريطة</h2><p style="margin-bottom:12px">${p.lat != null ? `<a href="https://www.google.com/maps?q=${+p.lat},${+p.lng}" target="_blank" rel="noopener">افتح الموقع الحالي في خرائط قوقل</a>` : '<span class="muted">بدون موقع، فما يظهر على الخريطة</span>'}</p>
+    <button class="btn soft" data-act="loc">${ic('map-pin')}${p.lat != null ? 'تغيير الموقع' : 'إضافة الموقع'}</button></section>
+  <section class="sec"><div class="row"><h2 class="sp">الأطباق</h2>${add('dish', 'طبق')}</div>${D.length ? `<div class="list">${D.map(d => `<button class="li ${d.status !== 'published' ? 'off' : ''}" data-act="dish" data-id="${d.id}">${pic(d.image_url)}<span class="t"><b>${esc(d.name_ar)}</b>
+    <span class="muted">${d.price != null ? +d.price + ' ريال · ' : ''}${d.safety_votes_count} تجربة${d.status !== 'published' ? ' · مخفي' : ''}</span></span>${safeTag(d.dish_safety_status)}</button>`).join('')}</div>` : empty('ما فيه أطباق لهذا المكان')}</section>
+  <section class="sec"><h2 style="margin-bottom:12px">التجارب</h2>${V.length ? `<div class="list">${V.map(x => vote(x, 1)).join('')}</div>` : empty('ما فيه تجارب بعد')}</section>
+  ${L.length ? `<section class="sec"><h2 style="margin-bottom:12px">سجل الأمان</h2><div class="list">${L.map(audit).join('')}</div></section>` : ''}
+  <section class="sec"><div class="acts"><button class="btn line" data-act="hide">${ic(off ? 'eye' : 'eye-slash')}${off ? 'إظهار في التطبيق' : 'إخفاء من التطبيق'}</button>
+    ${S.admin ? `<button class="btn red" data-act="delPlace">${ic('trash')}حذف نهائي</button>` : ''}</div></section>`;
+};
+AFTER.place = () => { $('#pf').onsubmit = async e => { e.preventDefault(); const b = $('.btn', e.target); b.disabled = true;
+  try { await upd('places', S.p.id, clean(Object.fromEntries(new FormData(e.target)), PK)); toast('انحفظت البيانات'); again(); } catch (x) { toast(ar(x), 1); } b.disabled = false; }; };
+ACT.logo = async () => { const u = await upload({ bucket: 'places', folder: 'logos', w: 512, h: 512 }); if (u) { await upd('places', S.p.id, { logo_url: u }); toast('تغيّر الشعار'); again(); } };
+ACT.nologo = async () => { if (await ask('حذف الشعار؟', 'يرجع المكان لشعاره المدمج أو لصورة نوع الأكل.', 'حذف', 1)) { await upd('places', S.p.id, { logo_url: null }); again(); } };
+ACT.hide = async () => { const off = S.p.status !== 'published';
+  if (off || await ask('إخفاء المكان؟', 'يختفي من التطبيق وتبقى بياناته، وتقدر ترجعه متى ما تبي.', 'إخفاء')) { await upd('places', S.p.id, { status: off ? 'published' : 'archived' }); toast(off ? 'رجع المكان للتطبيق' : 'اختفى المكان من التطبيق'); again(); } };
+const lvl = v => sel('المستوى', 'lv', Object.entries(SAFE).map(([k, x]) => [k, x[0]]), v);
+ACT.safety = async () => { if (await form({ title: 'مستوى الأمان', body: `<p class="muted">يثبت على اختيارك ولا تغيّره التجارب. اختيار «آمن للسيلياك» يعتمد عليه مرضى، فتأكد من المطعم قبله.</p>${lvl(S.p.effective_safety_status)}${area('السبب', 'why', S.p.override_reason, 'required')}`,
+  submit: v => { if (!v.why.trim()) throw new Error('اكتب السبب'); return upd('places', S.p.id, { override_safety_status: v.lv, override_reason: v.why.trim(), override_by: S.me.id }); } })) { toast('تغيّر مستوى الأمان'); again(); } };
+ACT.autosafe = async () => { await upd('places', S.p.id, { override_safety_status: null, override_reason: null, override_by: null }); await rpc('admin_recompute', { p_place: S.p.id }); toast('صار محسوبًا من التجارب'); again(); };
+ACT.recalc = async () => { if (await ask('إعادة الحساب؟', 'يُحسب المستوى من التجارب الموجودة فقط. المكان اللي تجاربه قليلة يصير «غير مؤكد».', 'إعادة الحساب')) { await rpc('admin_recompute', { p_place: S.p.id }); toast('انحسب من جديد'); again(); } };
+ACT.loc = async () => { if (await form({ title: 'موقع المكان', body: `<p class="muted">في خرائط قوقل اضغط مطوّلًا على المكان وانسخ الإحداثيات، أو الصق رابطًا كاملًا فيه إحداثيات.</p>${fld('الإحداثيات أو الرابط', 'x', S.p.lat != null ? `${S.p.lat}, ${S.p.lng}` : '', 'dir="ltr" placeholder="24.7136, 46.6753"')}`,
+  submit: v => { const s = v.x.trim(), m = s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || s.match(/(-?\d{1,2}\.\d+)\s*[,،]\s*(-?\d{1,3}\.\d+)/); if (s && !m) throw new Error('ما لقيت إحداثيات في النص، الرابط المختصر ما ينفع');
+    return rpc('admin_set_location', { p_place: S.p.id, p_lat: m ? +m[1] : null, p_lng: m ? +m[2] : null }); } })) { toast('انحفظ الموقع'); again(); } };
+ACT.delPlace = async () => { const x = await rpc('admin_delete_place', { p_place: S.p.id, p_confirm: false });
+  if (await form({ title: 'حذف نهائي', ok: 'حذف نهائي', red: 1, body: `<p>ينحذف معه ${x.dishes} طبق و${x.votes} تجربة، وهو محفوظ عند ${x.saved} مستخدم. ما فيه رجعة.</p>${fld(`اكتب «${esc(x.name)}» للتأكيد`, 'n', '', 'autocomplete="off"')}`,
+    submit: v => { if (v.n.trim() !== x.name.trim()) throw new Error('الاسم غير مطابق'); return rpc('admin_delete_place', { p_place: S.p.id, p_confirm: true }); } })) { toast('انحذف المكان'); go('places'); } };
 
-  $('#view').innerHTML=`
-  <div class="${H?'warn':'ok'}" style="${H?'':'background:var(--greenLt);color:var(--green)'}">
-    ${H?`⚠ ${H} إضافة محجوزة بانتظارك في تبويب «المساهمات» — رُصدت فيها كلمة محظورة.`
-       :'✓ لا توجد إضافات محجوزة — كل ما أضافه المستخدمون نُشر مباشرة.'}</div>
+/* الأطباق */
+ACT.dish = async d => {
+  const x = d.id ? S.dishes.find(y => y.id === d.id) : { place_id: S.p.id, dish_safety_status: 'UNKNOWN', status: 'published' }; let img = x.image_url, gone;
+  const im = () => img ? `<img class="ban" style="aspect-ratio:1.6" src="${esc(img)}" alt="">` : `<span class="up">${ic('upload-simple')}أضف صورة الطبق</span>`;
+  const r = await form({ title: d.id ? 'تعديل الطبق' : 'طبق جديد', on: f => {
+    $('[data-pic]', f).onclick = async () => { try { const u = await upload({ bucket: 'places', folder: 'dishes', w: 1000, h: 1000 }); if (u) { img = u; $('[data-pic]', f).innerHTML = im(); } } catch (e) { toast(ar(e), 1); } };
+    $('[data-nopic]', f).onclick = () => { img = null; $('[data-pic]', f).innerHTML = im(); };
+    const k = $('[data-del]', f); if (k) k.onclick = () => { gone = 1; $('#dlg').close(); };
+    const h = $('[data-re]', f); if (h) h.onclick = async () => { try { await rpc('admin_recompute', { p_dish: x.id }); $('#dlg').close(); toast('انحسب من التجارب'); again(); } catch (e) { toast(ar(e), 1); } };
+  }, body: `<button type="button" data-pic aria-label="تغيير الصورة">${im()}</button><button type="button" class="btn line sm" data-nopic style="justify-self:start">بدون صورة</button>
+    <div class="two">${fld('اسم الطبق', 'name_ar', x.name_ar, 'required maxlength="80"')}${fld('الاسم بالإنجليزي', 'name_en', x.name_en, 'dir="ltr"')}${fld('السعر بالريال', 'price', x.price, 'type="number" min="0" step="0.01" inputmode="decimal"')}${sel('مستوى الأمان', 'dish_safety_status', Object.entries(SAFE).map(([k, y]) => [k, y[0]]), x.dish_safety_status)}</div>
+    <p class="muted">يتحدّث المستوى تلقائيًا مع كل تجربة جديدة على الطبق.</p>${sw('طبق موصى به', 'is_recommended', x.is_recommended)}${sw('ظاهر في التطبيق', 'on', x.status === 'published')}
+    ${d.id ? `<div class="acts" style="margin:0"><button type="button" class="btn line sm" data-re>حساب الأمان من التجارب</button>${S.admin ? `<button type="button" class="btn red sm" data-del>حذف الطبق</button>` : ''}</div>` : ''}`,
+    submit: async v => { const w = { ...clean(v, ['name_ar', 'name_en']), price: v.price === '' ? null : +v.price, dish_safety_status: v.dish_safety_status, is_recommended: v.is_recommended, status: v.on ? 'published' : 'archived', image_url: img };
+      if (d.id) await upd('dishes', d.id, w); else await q(sb.from('dishes').insert({ ...w, place_id: x.place_id })); } });
+  if (gone) { const i = await rpc('admin_delete_dish', { p_dish: x.id, p_confirm: false });
+    if (await ask('حذف الطبق نهائيًا؟', `«${esc(i.name)}» ومعه ${i.votes} تجربة. ما فيه رجعة.`, 'حذف نهائي', 1)) { await rpc('admin_delete_dish', { p_dish: x.id, p_confirm: true }); toast('انحذف الطبق'); again(); } }
+  else if (r) { toast('انحفظ الطبق'); again(); }
+};
+VIEW.unbacked = async () => {
+  const [D, V] = await Promise.all([q(sb.from('dishes').select('*,places!inner(name_ar,status)').neq('dish_safety_status', 'UNKNOWN').eq('status', 'published').eq('places.status', 'published')), q(sb.from('votes').select('dish_id').eq('status', 'published').not('dish_id', 'is', null).limit(5000))]);
+  const h = new Set(V.map(v => v.dish_id)); S.un = D.filter(d => !h.has(d.id));
+  return head('أطباق بدون تجارب', '', 'home') + (S.un.length ? `<div class="note a" style="margin-bottom:16px">مستوى الأمان الظاهر لهذه الأطباق ما وراه أي تجربة مسجلة. راجعها مع المطعم، أو خلّها «غير مؤكد».</div>
+    <div class="acts" style="margin-bottom:16px"><button class="btn" data-act="unall">خلّ الكل «غير مؤكد»</button></div><div class="list">${S.un.map(d => `<div class="li">${pic(d.image_url)}<a class="t" href="#/place/${d.place_id}" style="color:inherit;text-decoration:none"><b>${esc(d.name_ar)}</b><span class="muted">${esc(d.places.name_ar)}</span><div style="margin-top:6px">${safeTag(d.dish_safety_status)}</div></a>
+    <button class="btn line sm" data-act="unone" data-id="${d.id}">غير مؤكد</button></div>`).join('')}</div>` : empty('كل الأطباق مستواها مبني على تجارب'));
+};
+ACT.unone = async d => { await rpc('admin_recompute', { p_dish: d.id }); again(); };
+ACT.unall = async () => { if (await ask('تأكيد', `الأطباق (${S.un.length}) يصير مستواها «غير مؤكد» إلى أن تجيها تجارب.`, 'تأكيد')) { for (const d of S.un) await rpc('admin_recompute', { p_dish: d.id }); toast('تم'); again(); } };
 
-  <div class="grid">
-    <div class="card"><b>الكلمات المحظورة (${W.length})</b>
-      <p class="muted" style="margin:4px 0 14px">
-        أي إضافة يكتب فيها المستخدم إحدى هذه الكلمات لا تُنشر، بل تُحجز للإشراف.
-        الفحص يتجاهل التشكيل ويوحّد الهمزات والتاء المربوطة —
-        لكنه يطابق الكلمة كوحدة، فأضف الصيغة الملتصقة والمفصولة إن لزم.</p>
-      ${isAdmin?`<div class="row" style="margin-bottom:14px">
-        <input id="bwv" placeholder="اكتب الكلمة…" style="flex:1;min-width:160px">
-        <button class="btn" id="bwa">إضافة</button></div>
-        <p id="bwm" style="font-size:12px;margin-bottom:10px"></p>`
-        :'<p class="muted" style="margin-bottom:10px">الإضافة والحذف للمدير فقط</p>'}
-      ${W.length?`<table><thead><tr><th>الكلمة</th><th>المعيار</th><th>الحالة</th>
-        ${isAdmin?'<th>إجراء</th>':''}</tr></thead><tbody>
-        ${W.map(w=>`<tr><td><b>${esc(w.word)}</b></td>
-          <td class="muted">${esc(w.word_norm)}</td>
-          <td>${w.is_active
-            ?'<span class="pill" style="color:var(--red);background:var(--redLt)">نشطة</span>'
-            :'<span class="pill" style="color:var(--grey);background:var(--bg)">موقوفة</span>'}</td>
-          ${isAdmin?`<td>
-            <button class="btn sec wt" data-id="${w.id}" data-a="${w.is_active}">${w.is_active?'إيقاف':'تفعيل'}</button>
-            <button class="btn dgr wd" data-id="${w.id}">حذف</button></td>`:''}
-          </tr>`).join('')}</tbody></table>`
-        :'<p class="muted">لا توجد كلمات محظورة — كل الإضافات ستُنشر مباشرة</p>'}</div>
+/* ───────── التجارب ───────── */
+const VCOL = '*,places(name_ar),dishes(name_ar),profiles!votes_user_id_fkey(id,full_name,avatar_url,is_celiac)';
+const VS = { published: ['منشورة', 'g'], flagged: ['موقوفة لكلمة محظورة', 'a'], removed: ['مخفية', 'r'] };
+const vote = (v, inPlace) => `<div class="li" style="align-items:flex-start">${pic(v.profiles?.avatar_url, 'r', 'user-circle')}<div class="t"><div class="row wrap" style="gap:6px 10px"><b>${esc(v.profiles?.full_name || 'مستخدم')}</b>${v.profiles?.is_celiac ? '<span class="tag g">سيلياك</span>' : ''}
+  <span class="tag ${EXP[v.safety_experience][1]}">${EXP[v.safety_experience][0]}</span>${v.star_rating ? `<span class="tag">${v.star_rating} من 5</span>` : ''}${v.status !== 'published' ? `<span class="tag ${VS[v.status][1]}">${VS[v.status][0]}</span>` : ''}</div>
+  <div class="muted">${inPlace ? '' : `<a href="#/place/${v.place_id}">${esc(v.places?.name_ar)}</a> · `}${v.dishes ? esc(v.dishes.name_ar) + ' · ' : ''}${date(v.created_at)}</div>${v.comment ? `<div class="q">${esc(v.comment)}</div>` : ''}
+  <div class="acts">${v.status === 'published' ? `<button class="btn line sm" data-act="vs" data-id="${v.id}" data-v="removed">${ic('eye-slash')}إخفاء</button>` : `<button class="btn soft sm" data-act="vs" data-id="${v.id}" data-v="published">${ic('eye')}نشر</button>`}
+  <button class="btn red sm" data-act="vd" data-id="${v.id}">${ic('trash')}حذف</button></div></div></div>`;
+VIEW.votes = async () => {
+  const f = state.f || 'all', n = state.n || 50; let r = sb.from('votes').select(VCOL).order('created_at', { ascending: false }).limit(n);
+  if (VS[f]) r = r.eq('status', f); else if (f === 'bad') r = r.eq('safety_experience', 'NOT_SAFE'); else if (f === 'text') r = r.not('comment', 'is', null);
+  const V = await q(r);
+  return head('التجارب') + chips([['all', 'الكل'], ['bad', 'غير آمن'], ['text', 'فيها تعليق'], ['flagged', 'موقوفة'], ['removed', 'مخفية']], f, 'vf') +
+    `<div style="margin-top:14px">${V.length ? `<div class="list">${V.map(v => vote(v)).join('')}</div>` : empty('ما فيه تجارب هنا')}</div>${V.length === n ? `<div class="acts"><button class="btn line" data-act="vmore">عرض أكثر</button></div>` : ''}`;
+};
+ACT.vf = d => { state = { f: d.v }; render(true); };
+ACT.vmore = () => { state.n = (state.n || 50) + 50; again(); };
+ACT.vs = async d => { await upd('votes', d.id, { status: d.v }); toast(d.v === 'published' ? 'انتشرت التجربة' : 'اختفت التجربة'); again(); };
+ACT.vd = async d => { if (await ask('حذف التجربة نهائيًا؟', 'تنحذف من التطبيق ومن الحساب، وما فيه رجعة. الإخفاء يكفي غالبًا.', 'حذف نهائي', 1)) { await del('votes', d.id); toast('انحذفت'); again(); } };
 
-    <div class="card"><b>المدن (${C.length})</b>
-      <p class="muted" style="margin:4px 0 14px">
-        تظهر في التطبيق فوراً بلا تحديث. المستخدم يستطيع إضافة مدينة جديدة،
-        ولا تتكرر لأن المطابقة تتم على المعيار — «جدة» و«جده» واحدة.</p>
-      ${isAdmin?`<div class="row" style="margin-bottom:14px">
-        <input id="ctv" placeholder="اسم المدينة…" style="flex:1;min-width:160px">
-        <button class="btn" id="cta">إضافة</button></div>
-        <p id="ctm" style="font-size:12px;margin-bottom:10px"></p>`:''}
-      <table><thead><tr><th>المدينة</th><th>المعيار</th><th>الحالة</th>
-        ${isAdmin?'<th>إجراء</th>':''}</tr></thead><tbody>
-        ${C.map(c=>`<tr><td><b>${esc(c.name_ar)}</b></td>
-          <td class="muted">${esc(c.name_norm)}</td>
-          <td>${c.is_active
-            ?'<span class="pill" style="color:var(--green);background:var(--greenLt)">ظاهرة</span>'
-            :'<span class="pill" style="color:var(--grey);background:var(--bg)">مخفية</span>'}</td>
-          ${isAdmin?`<td>
-            <button class="btn sec ct" data-id="${c.id}" data-a="${c.is_active}">${c.is_active?'إخفاء':'إظهار'}</button>
-            <button class="btn dgr cd" data-id="${c.id}" data-n="${esc(c.name_ar)}">حذف</button></td>`:''}
-          </tr>`).join('')}</tbody></table></div>
-  </div>`;
-
-  if(isAdmin){
-    const bwm=(t,c)=>{const x=$('#bwm');x.textContent=t;x.style.color=c;};
-    $('#bwa').onclick = async () => {
-      const v=$('#bwv').value.trim();
-      if(!v) return bwm('اكتب الكلمة','var(--red)');
-      const { error } = await sb.from('banned_words').insert({ word:v });
-      if(error) return bwm(error.code==='23505'?'الكلمة مضافة مسبقاً':error.message,'var(--red)');
-      vRules();
-    };
-    $('#bwv').onkeydown = e => { if(e.key==='Enter') $('#bwa').click(); };
-
-    const ctm=(t,c)=>{const x=$('#ctm');x.textContent=t;x.style.color=c;};
-    $('#cta').onclick = async () => {
-      const v=$('#ctv').value.trim();
-      if(!v) return ctm('اكتب اسم المدينة','var(--red)');
-      const { error } = await sb.from('cities').insert({ name_ar:v, created_by:me.id });
-      if(error) return ctm(error.code==='23505'?'المدينة مضافة مسبقاً':error.message,'var(--red)');
-      vRules();
-    };
-    $('#ctv').onkeydown = e => { if(e.key==='Enter') $('#cta').click(); };
+/* ───────── المراجعة ───────── */
+VIEW.review = async k => {
+  const f = k || 'pending'; await badges(); marks();
+  const o = S.over, h = head('المراجعة') + chips([['pending', 'أماكن جديدة', o.pending], ['reports', 'البلاغات', o.reports], ['done', 'سجل الإضافات'], ['closed', 'بلاغات مغلقة']], f, 'rf') + '<div style="margin-top:14px">';
+  if (f === 'reports' || f === 'closed') {
+    let r = sb.from('reports').select('*,places(name_ar),profiles!reports_reported_by_fkey(full_name)').order('created_at', { ascending: false }).limit(100);
+    const R = S.reps = await q(f === 'reports' ? r.eq('status', 'open') : r.neq('status', 'open'));
+    return h + (R.length ? `<div class="list">${R.map(x => `<div class="li"><div class="t"><div class="row wrap"><span class="tag r">${esc(x.reason)}</span><span class="tag">${{ vote: 'تجربة', place: 'مكان', photo: 'صورة', user: 'مستخدم' }[x.target_type]}</span>${f === 'closed' ? `<span class="tag g">${x.status === 'resolved' ? 'اختفى المحتوى' : 'تجاهلته'}</span>` : ''}</div>
+      <div class="muted" style="margin-top:6px">${x.place_id ? `<a href="#/place/${x.place_id}">${esc(x.places?.name_ar)}</a> · ` : ''}${x.profiles ? 'من ' + esc(x.profiles.full_name) + ' · ' : ''}${date(x.created_at)}</div>${x.detail ? `<div class="q">${esc(x.detail)}</div>` : ''}
+      ${f === 'reports' ? `<div class="acts">${['vote', 'place'].includes(x.target_type) ? `<button class="btn red sm" data-act="rh" data-id="${x.id}">إخفاء المحتوى</button>` : ''}<button class="btn line sm" data-act="ri" data-id="${x.id}">تجاهل البلاغ</button></div>` : ''}</div></div>`).join('')}</div>` : empty('ما فيه بلاغات')) + '</div>';
   }
+  let r = sb.from('place_submissions').select('*,profiles!place_submissions_submitted_by_fkey(full_name)').order('created_at', { ascending: false }).limit(100);
+  const L = await q(f === 'pending' ? r.eq('status', 'pending') : r.neq('status', 'pending'));
+  return h + (L.length ? `<div class="list">${L.map(x => { const ds = Array.isArray(x.suggested_dishes_json) ? x.suggested_dishes_json.map(y => y.name) : x.suggested_dishes || [];
+    return `<div class="li" style="align-items:flex-start">${pic(x.logo_url)}<div class="t"><b>${esc(x.name)}</b><div class="muted">${TYPE[x.place_type]} في ${esc(x.city)} · من ${esc(x.profiles?.full_name || 'مستخدم')} · ${date(x.created_at)}</div>
+      <div class="row wrap" style="margin-top:8px"><span class="muted">اختار:</span>${safeTag(x.claimed_safety)}${f === 'done' ? `<span class="tag ${x.status === 'published' ? 'g' : 'r'}">${x.status === 'published' ? 'منشور' : 'مرفوض'}</span>` : ''}</div>
+      ${x.note ? `<div class="q">${esc(x.note)}</div>` : ''}${ds.length ? `<div class="muted" style="margin-top:8px">الأطباق: ${esc(ds.join('، '))}</div>` : ''}${x.review_note ? `<div class="muted">سبب الرفض: ${esc(x.review_note)}</div>` : ''}
+      <div class="acts">${f === 'pending' ? `<button class="btn sm" data-act="ok" data-id="${x.id}">${ic('check')}نشر</button><button class="btn red sm" data-act="no" data-id="${x.id}">رفض</button>` : x.resulting_place_id ? `<a class="btn line sm" style="text-decoration:none;color:inherit" href="#/place/${x.resulting_place_id}">فتح المكان</a>` : ''}
+      ${x.lat != null ? `<a class="btn line sm" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${+x.lat},${+x.lng}">الموقع</a>` : ''}</div></div></div>`; }).join('')}</div>` : empty(f === 'pending' ? 'ما فيه أماكن تنتظر' : 'ما فيه إضافات')) + '</div>';
+};
+ACT.rf = d => go('review/' + d.v);
+ACT.ok = async d => { await rpc('approve_submission', { p_sub_id: d.id }); toast('انتشر المكان'); again(); };
+ACT.no = async d => { if (await form({ title: 'رفض الإضافة', ok: 'رفض', red: 1, body: area('السبب', 'why', '', 'required'), submit: v => rpc('reject_submission', { p_sub_id: d.id, p_note: v.why.trim() }) })) { toast('انرفضت الإضافة'); again(); } };
+const close = (id, status) => upd('reports', id, { status, resolved_by: S.me.id, resolved_at: new Date().toISOString() });
+ACT.rh = async d => { const x = S.reps.find(r => r.id === d.id);
+  if (await ask('إخفاء المحتوى؟', x.target_type === 'vote' ? 'تختفي التجربة من التطبيق ويتقفل البلاغ.' : 'يختفي المكان كاملًا من التطبيق ويتقفل البلاغ.', 'إخفاء', 1)) {
+    if (x.target_type === 'vote') await upd('votes', x.target_id, { status: 'removed' }); else await upd('places', x.target_id, { status: 'archived' }); await close(d.id, 'resolved'); toast('اختفى المحتوى'); again(); } };
+ACT.ri = async d => { const x = S.reps.find(r => r.id === d.id);
+  if (x.target_type === 'vote') await q(sb.from('votes').update({ status: 'published' }).eq('id', x.target_id).eq('status', 'flagged')); await close(d.id, 'ignored'); toast('تقفل البلاغ'); again(); };
 
-  $('#view').onclick = async e => {
-    const wt=e.target.closest('.wt'), wd=e.target.closest('.wd'),
-          ct2=e.target.closest('.ct'), cd=e.target.closest('.cd');
-    if(wt){ await sb.from('banned_words').update({is_active:wt.dataset.a!=='true'}).eq('id',wt.dataset.id); vRules(); }
-    if(wd && confirm('حذف هذه الكلمة نهائياً؟')){
-      await sb.from('banned_words').delete().eq('id',wd.dataset.id); vRules(); }
-    if(ct2){ await sb.from('cities').update({is_active:ct2.dataset.a!=='true'}).eq('id',ct2.dataset.id); vRules(); }
-    if(cd){
-      if(!confirm('حذف «'+cd.dataset.n+'»؟ الأماكن المسجّلة فيها تبقى كما هي.\nالأفضل عادةً إخفاؤها بدل حذفها.')) return;
-      const { error } = await sb.from('cities').delete().eq('id',cd.dataset.id);
-      if(error) alert(error.message);
-      vRules(); }
-  
-  };
-}
-// ــــ تفعيل الإرسال: يستبدل vNotif القديمة بنسخة تنادي دالة الإرسال ــــ
-vNotif = async function(){
-  const [cp,pl,dt] = await Promise.all([
-    sb.from('notification_campaigns').select('*').order('created_at',{ascending:false}),
-    sb.from('places').select('id,name_ar').order('name_ar'),
-    sb.from('device_tokens').select('id,platform').eq('is_active',true)]);
-  const C=cp.data||[], P=pl.data||[], D=dt.data||[];
-  const ios=D.filter(d=>d.platform==='ios').length;
-  const and=D.filter(d=>d.platform==='android').length;
-  const ST={draft:['مسودة','var(--grey)','var(--bg)'],
-    scheduled:['مجدولة','var(--amber)','var(--amberLt)'],
-    sending:['جارِ الإرسال','var(--amber)','var(--amberLt)'],
-    sent:['مُرسلة','var(--green)','var(--greenLt)'],
-    failed:['فشلت','var(--red)','var(--redLt)'],
-    cancelled:['ملغاة','var(--red)','var(--redLt)']};
-
-  $('#view').innerHTML=`
-  <div class="${D.length?'ok':'warn'}">
-    ${D.length
-      ? `✓ خدمة الإشعارات تعمل — <b>${D.length}</b> جهاز مسجّل (${ios} آيفون، ${and} أندرويد)`
-      : '⚠ لا توجد أجهزة مسجّلة بعد — لن يصل الإشعار لأحد. افتح التطبيق وفعّل الإشعارات من «حسابي».'}
-  </div>
-  <div class="grid"><div>
-    <div class="card" style="margin-bottom:20px"><b>حملة إشعار جديدة</b>
-      <p class="muted" style="margin:4px 0 14px">تصل أجهزة المستخدمين المطابقين خلال ثوانٍ</p>
-      <label class="muted">عنوان الإشعار</label>
-      <input id="nt" placeholder="جرّب قائمة لوسين الجديدة">
-      <label class="muted" style="display:block;margin-top:12px">نص الإشعار</label>
-      <textarea id="nb" placeholder="مطعم لوسين أضاف ٦ أطباق آمنة معتمدة..."></textarea>
-      <label class="muted" style="display:block;margin-top:12px">الجمهور المستهدف</label>
-      <select id="na">
-        <option value="all">الجميع</option>
-        <option value="celiac_only">مرضى السيلياك فقط</option>
-      </select>
-      <label class="muted" style="display:block;margin-top:12px">الوجهة عند الضغط</label>
-      <select id="nd"><option value="none">لا شيء</option>
-        ${P.map(p=>`<option value="${p.id}">صفحة — ${esc(p.name_ar)}</option>`).join('')}</select>
-      <div class="row" style="margin-top:16px;flex-wrap:wrap">
-        <button class="btn" id="nsave">حفظ كمسودة</button>
-        <button class="btn sec" id="nnow">حفظ وإرسال الآن</button></div>
-      <p id="nmsg" style="font-size:12px;margin-top:10px"></p></div>
-    <div class="card"><b>الحملات (${C.length})</b>
-      <table style="margin-top:12px"><thead><tr><th>العنوان</th><th>الجمهور</th>
-      <th>وصلت</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>
-      ${C.map(x=>{const s=ST[x.status]||ST.draft;return `<tr>
-        <td><b>${esc(x.title_ar)}</b><div class="muted">${esc((x.body_ar||'').slice(0,45))}…</div></td>
-        <td class="muted">${x.audience_type==='celiac_only'?'سيلياك':x.audience_type==='all'?'الجميع':esc(x.audience_type)}</td>
-        <td><b>${x.sent_count||0}</b></td>
-        <td><span class="pill" style="color:${s[1]};background:${s[2]}">${s[0]}</span></td>
-        <td>${x.status==='sent'
-          ? '<span class="muted">—</span>'
-          : `<button class="btn csend" data-id="${x.id}">إرسال</button>`}
-          <button class="btn dgr cdel" data-id="${x.id}">حذف</button></td></tr>`;}).join('')
-        ||'<tr><td colspan="5" class="muted">لا توجد حملات بعد</td></tr>'}
-      </tbody></table></div></div>
-  <div class="card"><b>اختبار سريع</b>
-    <p class="muted" style="margin:4px 0 12px">يرسل إشعاراً تجريبياً لكل الأجهزة المسجّلة</p>
-    <button class="btn sec" id="ntest" style="width:100%">إرسال إشعار تجريبي</button>
-    <p id="tmsg" style="font-size:12px;margin-top:10px"></p>
-    <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:14px">
-      <b style="font-size:13px">الإشعارات التلقائية</b>
-      <p class="muted" style="margin:4px 0 10px">يرسلها النظام بلا تدخل</p>
-      ${[['تغيّر تصنيف مكان محفوظ','تنبيه صحي — لا يمكن إيقافه',true],
-         ['نشر مكان أضافه المستخدم','',false],
-         ['رفض مكان مع بيان السبب','',false]]
-        .map((a,i)=>`<div style="padding:10px 0;border-top:${i?'1px solid var(--border)':'none'}">
-        <b style="font-size:12.5px">${a[0]}</b>
-        ${a[1]?`<div style="font-size:11px;color:${a[2]?'var(--red)':'var(--grey)'};margin-top:3px">${a[1]}</div>`:''}
-        </div>`).join('')}
-      <p class="muted" style="margin-top:8px">هذه لم تُبرمج بعد — تُضاف لاحقاً</p>
-    </div></div></div>`;
-
-  const nm=(t,c)=>{const x=$('#nmsg');x.textContent=t;x.style.color=c;};
-  const tm=(t,c)=>{const x=$('#tmsg');x.textContent=t;x.style.color=c;};
-
-  async function fire(id, msgFn){
-    msgFn('جارِ الإرسال…','var(--grey)');
-    const { data, error } = await sb.functions.invoke('send-push',{ body:{ campaign_id:id } });
-    if(error){ msgFn('تعذّر الإرسال: '+error.message,'var(--red)'); return; }
-    if(data?.error){ msgFn('خطأ: '+data.error,'var(--red)'); return; }
-    msgFn(`✓ وصل ${data?.sent??0} جهاز`+
-      ((data?.failed) ? ` · فشل ${data.failed}` : '')+
-      ((data?.note) ? ` · ${data.note}` : ''),'var(--green)');
-    setTimeout(vNotif,1400);
-  }
-
-  async function save(send){
-    const t=$('#nt').value.trim(), b=$('#nb').value.trim();
-    if(!t||!b) return nm('اكتب العنوان والنص','var(--red)');
-    const { data, error } = await sb.from('notification_campaigns').insert({
-      title_ar:t, body_ar:b, audience_type:$('#na').value,
-      deeplink_type:$('#nd').value==='none'?'none':'place',
-      deeplink_value:$('#nd').value==='none'?null:$('#nd').value,
-      status:'draft', estimated_reach:D.length,
-      created_by:(await sb.auth.getUser()).data.user.id }).select('id').single();
-    if(error) return nm(error.message,'var(--red)');
-    if(send){ await fire(data.id, nm); }
-    else { nm('✓ حُفظت كمسودة','var(--green)'); setTimeout(vNotif,900); }
-  }
-
-  $('#nsave').onclick=()=>save(false);
-  $('#nnow').onclick=()=>save(true);
-
-  $('#ntest').onclick = async () => {
-    tm('جارِ الإرسال…','var(--grey)');
-    const { data, error } = await sb.functions.invoke('send-push',{
-      body:{ title:'تجربة GlutPass 🌿', body:'وصلك الإشعار — كل شيء يعمل.' } });
-    if(error) return tm('تعذّر: '+error.message,'var(--red)');
-    if(data?.error) return tm('خطأ: '+data.error,'var(--red)');
-    tm(`✓ وصل ${data?.sent??0} جهاز`+((data?.failed)?` · فشل ${data.failed}`:''),'var(--green)');
-  };
-
-  $('#view').onclick = async e => {
-    const s=e.target.closest('.csend'), d=e.target.closest('.cdel');
-    if(s){ if(!confirm('إرسال هذه الحملة الآن؟')) return; await fire(s.dataset.id, nm); }
-    if(d && confirm('حذف هذه الحملة؟')){
-      await sb.from('notification_campaigns').delete().eq('id',d.dataset.id); vNotif(); }
-  };
+/* ───────── الإشعارات ───────── */
+const NS = { draft: ['مسودة', ''], scheduled: ['مجدول', 'a'], sending: ['جارِ الإرسال', 'a'], sent: ['وصل', 'g'], failed: ['فشل', 'r'], cancelled: ['ملغى', 'r'] };
+const AU = { all: 'الجميع', celiac_only: 'مصابو السيلياك', city: 'مدينة', saved_place: 'من حفظ مكانًا', voted_place: 'من قيّم مكانًا', user: 'مستخدم واحد' };
+VIEW.notif = async () => {
+  const f = state.f || 'mine';
+  const [C, D, K, P] = await Promise.all([q(sb.from('notification_campaigns').select('*').eq('is_auto', f === 'auto').order('created_at', { ascending: false }).limit(60)), rpc('admin_devices'), keys('auto'), q(sb.from('places').select('id,name_ar,status').order('name_ar'))]);
+  S.camps = C; S.pl = P; const act = D.filter(d => d.is_active), nm = id => P.find(p => p.id === id)?.name_ar;
+  const who = c => c.audience_type === 'city' ? 'مدينة ' + c.audience_value : /place/.test(c.audience_type) ? AU[c.audience_type] + ': ' + (nm(c.audience_value) || '') : AU[c.audience_type];
+  return head('الإشعارات', add('newPush', 'إشعار')) + `<p class="muted" style="margin-bottom:14px">${act.length} جهاز مفعّل: ${act.filter(d => d.platform === 'ios').length} آيفون و${act.filter(d => d.platform !== 'ios').length} أندرويد</p>` +
+    chips([['mine', 'إشعاراتي'], ['auto', 'التلقائية'], ['dev', 'الأجهزة']], f, 'nf') + '<div style="margin-top:14px">' + (f === 'dev'
+    ? (D.length ? `<div class="list">${D.map(d => `<div class="li ${d.is_active ? '' : 'off'}"><span class="logo">${ic('device-mobile')}</span><span class="t"><b>${esc(d.owner)}</b><span class="muted">${d.platform === 'ios' ? 'آيفون' : 'أندرويد'} · آخر ظهور ${date(d.last_seen_at)}</span></span>
+      ${d.is_active ? `<button class="btn soft sm" data-act="ntest" data-id="${d.id}">تجربة</button>` : '<span class="tag">متوقف</span>'}</div>`).join('')}</div>` : empty('ما فيه أجهزة مسجلة'))
+    : (f === 'auto' ? `<div style="margin-bottom:22px">${K.map(keyRow).join('')}</div>` : '') + (C.length ? `<div class="list">${C.map(c => { const s = NS[c.status], e = ['draft', 'scheduled', 'failed', 'cancelled'].includes(c.status);
+      return `<div class="li"><div class="t"><div class="row"><b class="sp">${esc(c.title_ar)}</b><span class="tag ${s[1]}">${s[0]}</span></div><div>${esc(c.body_ar)}</div>
+      <div class="muted">${esc(who(c))} · ${c.status === 'scheduled' ? 'يُرسل ' + date(c.scheduled_at, 1) : date(c.created_at, 1)}${c.status === 'sent' ? ` · وصل ${c.sent_count} وانفتح ${c.opened_count}` : ''}${c.failed_count ? ` · تعذّر على ${c.failed_count}` : ''}</div>
+      <div class="acts">${e && !c.is_auto ? `<button class="btn sm" data-act="nsend" data-id="${c.id}">${ic('paper-plane-tilt')}إرسال الآن</button><button class="btn line sm" data-act="newPush" data-id="${c.id}">تعديل</button>` : ''}${c.status === 'scheduled' ? `<button class="btn line sm" data-act="ncancel" data-id="${c.id}">إلغاء الجدولة</button>` : ''}
+      ${c.is_auto ? '' : `<button class="btn line sm" data-act="newPush" data-copy="1" data-id="${c.id}">نسخ</button>`}<button class="btn red sm" data-act="ndel" data-id="${c.id}">حذف</button></div></div></div>`; }).join('')}</div>` : empty(f === 'auto' ? 'ما انرسل إشعار تلقائي بعد' : 'ما أرسلت أي إشعار بعد'))) + '</div>';
+};
+ACT.nf = d => { state.f = d.v; again(); };
+const fire = async b => { const { data, error } = await sb.functions.invoke('send-push', { body: b });
+  if (error) { let m; try { m = (await error.context.json()).error; } catch {} throw new Error(m || 'تعذّر الإرسال'); } if (data?.error) throw new Error(data.error); return data; };
+const told = r => toast(r.note || (r.sent ? `وصل ${r.sent} جهاز${r.failed ? `، وتعذّر على ${r.failed}` : ''}` : 'ما وصل لأي جهاز'), !r.sent);
+ACT.ntest = async d => told(await fire({ test_device: d.id }));
+ACT.nsend = async d => { const c = S.camps.find(x => x.id === d.id), n = await rpc('admin_push_reach', { p_type: c.audience_type, p_value: c.audience_value });
+  if (await ask('إرسال الآن؟', `«${esc(c.title_ar)}» يوصل ${n} جهاز مباشرة.`, 'إرسال')) { try { told(await fire({ campaign_id: d.id })); } finally { again(); } } };
+ACT.ncancel = async d => { await upd('notification_campaigns', d.id, { status: 'cancelled' }); toast('انلغت الجدولة'); again(); };
+ACT.ndel = async d => { if (await ask('حذف الإشعار؟', 'ينحذف من السجل، واللي وصل للناس ما ينسحب.', 'حذف', 1)) { await del('notification_campaigns', d.id); again(); } };
+const local = d => { const x = new Date(d); return new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+ACT.newPush = async d => {
+  const c = d.id ? S.camps.find(x => x.id === d.id) : { audience_type: d.user ? 'user' : 'all', audience_value: d.user, deeplink_type: 'none' }, edit = d.id && !d.copy;
+  const [P, city] = await Promise.all([q(sb.from('places').select('id,name_ar').eq('status', 'published').order('name_ar')), cityOpts()]), po = P.map(p => [p.id, p.name_ar]);
+  const single = c.audience_type === 'user'; let mode, id;
+  const val = v => single ? c.audience_value : v.audience_type === 'city' ? v.av_city : /place/.test(v.audience_type) ? v.av_place : null;
+  const r = await form({ title: single ? `إشعار إلى ${esc(d.name || 'مستخدم')}` : edit ? 'تعديل الإشعار' : 'إشعار جديد', ok: 'حفظ', body: `<div class="push"><div class="app">${mark()}</div><div><b data-t></b><div data-b></div></div></div>
+    ${fld('العنوان', 'title_ar', c.title_ar, 'required maxlength="60"')}${area('النص', 'body_ar', c.body_ar, 'required maxlength="180"')}
+    ${single ? '' : `<div class="two">${sel('لمن؟', 'audience_type', Object.entries(AU).filter(x => x[0] !== 'user'), c.audience_type)}<div data-c>${sel('المدينة', 'av_city', city, c.audience_value)}</div><div data-p>${sel('المكان', 'av_place', po, c.audience_value)}</div></div><p class="muted" data-n></p>`}
+    <div class="two">${sel('عند الضغط يفتح', 'deeplink_type', [['none', 'التطبيق'], ['place', 'صفحة مكان'], ['url', 'رابط']], c.deeplink_type)}<div data-lp>${sel('المكان', 'dl_place', po, c.deeplink_value)}</div><div data-lu>${fld('الرابط', 'dl_url', c.deeplink_type === 'url' ? c.deeplink_value : '', 'type="url" dir="ltr" placeholder="https://"')}</div></div>
+    ${sel('متى؟', 'when', [['now', 'الآن'], ['later', 'في وقت محدد'], ['draft', 'أحفظه مسودة']], edit && c.status === 'scheduled' ? 'later' : 'now')}<div data-w>${fld('الوقت', 'at', local(c.scheduled_at || Date.now() + 36e5), 'type="datetime-local"')}</div>`,
+    on: f => { const g = n => f.elements[n]?.value; let last;
+      const sync = async () => { $('[data-t]', f).textContent = g('title_ar') || 'عنوان الإشعار'; $('[data-b]', f).textContent = g('body_ar') || 'نص الإشعار يظهر هنا';
+        const a = g('audience_type'), l = g('deeplink_type'), w = g('when');
+        if (!single) { $('[data-c]', f).hidden = a !== 'city'; $('[data-p]', f).hidden = !/place/.test(a); }
+        $('[data-lp]', f).hidden = l !== 'place'; $('[data-lu]', f).hidden = l !== 'url'; $('[data-w]', f).hidden = w !== 'later'; $('.foot .btn', f).textContent = { now: 'إرسال الآن', later: 'جدولة', draft: 'حفظ المسودة' }[w];
+        if (!single) { const v = val({ audience_type: a, av_city: g('av_city'), av_place: g('av_place') }), k = a + v; if (k !== last) { last = k; const n = await rpc('admin_push_reach', { p_type: a, p_value: v }).catch(() => null); if (last === k && n != null) $('[data-n]', f).textContent = n ? `يوصل ${n} جهاز` : 'ما فيه أجهزة مطابقة الحين'; } } };
+      f.addEventListener('input', sync); sync(); },
+    submit: async v => { mode = v.when; const lv = v.deeplink_type === 'place' ? v.dl_place : v.deeplink_type === 'url' ? v.dl_url.trim() : null;
+      if (v.deeplink_type === 'url' && !/^https:\/\//.test(lv)) throw new Error('الرابط لازم يبدأ بـ https://'); if (mode === 'later' && !(new Date(v.at) > new Date())) throw new Error('اختر وقتًا قادمًا');
+      const w = { title_ar: v.title_ar.trim(), body_ar: v.body_ar.trim(), audience_type: single ? 'user' : v.audience_type, audience_value: val(v), deeplink_type: v.deeplink_type, deeplink_value: lv, scheduled_at: mode === 'later' ? new Date(v.at).toISOString() : null, status: mode === 'later' ? 'scheduled' : 'draft' };
+      if (edit || id) { id ||= c.id; await upd('notification_campaigns', id, w); } else id = (await q(sb.from('notification_campaigns').insert({ ...w, created_by: S.me.id }).select('id').single())).id;
+      if (mode === 'now') { const o = await fire({ campaign_id: id }); setTimeout(() => told(o), 50); } } });
+  if (r && mode !== 'now') toast(mode === 'later' ? 'انجدول الإشعار' : 'انحفظت المسودة');
+  if (id) cur[0] === 'notif' ? again() : single || go('notif');
 };
 
-sb.auth.getSession().then(({data})=>{ if(data.session) boot(); });
+/* ───────── الإعلانات ───────── */
+VIEW.ads = async () => {
+  const [B, K] = await Promise.all([q(sb.from('banners').select('*,places(name_ar)').order('sort_order')), keys('ads')]); S.bans = B; const now = Date.now();
+  const st = b => !b.is_active ? ['متوقف', ''] : b.starts_at && new Date(b.starts_at) > now ? ['يبدأ ' + date(b.starts_at), 'a'] : b.ends_at && new Date(b.ends_at) < now ? ['انتهى', 'r'] : ['ظاهر الآن', 'g'];
+  return head('الإعلانات', add('newBanner', 'إعلان')) + (B.length ? `<div class="charts">${B.map((b, i) => { const s = st(b); return `<div class="stack" style="gap:10px;align-content:start"><img class="ban" src="${esc(b.image_url)}" alt="${esc(b.title_ar || '')}" loading="lazy">
+    <div class="row wrap"><b class="sp">${esc(b.title_ar || 'بدون عنوان')}</b><span class="tag ${s[1]}">${s[0]}</span></div><span class="muted">${b.impressions} ظهور · ${b.clicks} نقرة${b.ends_at ? ' · ينتهي ' + date(b.ends_at) : ''}${b.places ? ' · يفتح ' + esc(b.places.name_ar) : ''}</span>
+    <div class="acts" style="margin:0"><button class="btn ${b.is_active ? 'line' : ''} sm" data-act="bt" data-id="${b.id}">${b.is_active ? 'إيقاف' : 'تشغيل'}</button><button class="btn line sm" data-act="newBanner" data-id="${b.id}">تعديل</button>
+    ${i ? `<button class="icb" data-act="bup" data-id="${b.id}" aria-label="قدّمه">${ic('arrow-up')}</button>` : ''}<button class="icb red" data-act="bd" data-id="${b.id}" aria-label="حذف">${ic('trash')}</button></div></div>`; }).join('')}</div>` : empty('ما فيه إعلانات بعد')) +
+    `<section class="sec"><h2>المساحات الشاغرة</h2><p class="muted">تظهر بعد إعلاناتك في الشريط وتفتح الواتساب لمن يبي يعلن.</p>${K.map(keyRow).join('')}</section>`;
+};
+ACT.bt = async d => { const b = S.bans.find(x => x.id === d.id); await upd('banners', b.id, { is_active: !b.is_active }); again(); };
+ACT.bup = async d => { const L = S.bans, i = L.findIndex(x => x.id === d.id);[L[i - 1], L[i]] = [L[i], L[i - 1]]; for (let k = 0; k < L.length; k++) if (L[k].sort_order !== k + 1) await upd('banners', L[k].id, { sort_order: k + 1 }); again(); };
+ACT.bd = async d => { if (await ask('حذف الإعلان؟', 'ينحذف مع إحصائياته نهائيًا. الإيقاف يخفيه بدون حذف.', 'حذف', 1)) { await del('banners', d.id); again(); } };
+ACT.newBanner = async d => {
+  const b = d.id ? S.bans.find(x => x.id === d.id) : { link_type: 'none', is_active: true }; let img = b.image_url;
+  const P = await q(sb.from('places').select('id,name_ar').eq('status', 'published').order('name_ar')), im = () => img ? `<img class="ban" src="${esc(img)}" alt="">` : `<span class="up">${ic('image-square')}اختر صورة الإعلان<span class="muted">1050 × 396 بكسل، وأي مقاس ثاني ينقص من الوسط</span></span>`;
+  if (await form({ title: d.id ? 'تعديل الإعلان' : 'إعلان جديد', body: `<button type="button" data-pic aria-label="صورة الإعلان">${im()}</button>${fld('العنوان', 'title_ar', b.title_ar)}<div class="two">${sel('عند الضغط يفتح', 'link_type', [['none', 'لا شيء'], ['place', 'صفحة مكان'], ['url', 'رابط']], b.link_type)}
+    <div data-lp>${sel('المكان', 'place', P.map(p => [p.id, p.name_ar]), b.place_id)}</div><div data-lu>${fld('الرابط', 'url', b.link_type === 'url' ? b.link_value : '', 'type="url" dir="ltr" placeholder="https://"')}</div>
+    ${fld('يبدأ (اختياري)', 'starts_at', b.starts_at ? local(b.starts_at) : '', 'type="datetime-local"')}${fld('ينتهي (اختياري)', 'ends_at', b.ends_at ? local(b.ends_at) : '', 'type="datetime-local"')}</div>${sw('ظاهر في التطبيق', 'is_active', b.is_active)}`,
+    on: f => { const s = () => { const l = f.elements.link_type.value; $('[data-lp]', f).hidden = l !== 'place'; $('[data-lu]', f).hidden = l !== 'url'; }; f.addEventListener('change', s); s();
+      $('[data-pic]', f).onclick = async () => { try { const u = await upload({ bucket: 'banners', folder: 'ads', w: 1050, h: 396, crop: 1 }); if (u) { img = u; $('[data-pic]', f).innerHTML = im(); } } catch (e) { toast(ar(e), 1); } }; },
+    submit: async v => { if (!img) throw new Error('اختر صورة الإعلان'); if (v.link_type === 'url' && !/^https:\/\//.test(v.url)) throw new Error('الرابط لازم يبدأ بـ https://'); if (v.starts_at && v.ends_at && v.ends_at <= v.starts_at) throw new Error('وقت النهاية لازم يكون بعد البداية');
+      const t = x => x ? new Date(x).toISOString() : null, w = { image_url: img, image_width: 1050, image_height: 396, title_ar: v.title_ar.trim() || null, link_type: v.link_type, place_id: v.link_type === 'place' ? v.place : null, link_value: v.link_type === 'place' ? v.place : v.link_type === 'url' ? v.url : null, starts_at: t(v.starts_at), ends_at: t(v.ends_at), is_active: v.is_active };
+      if (d.id) await upd('banners', d.id, w); else { const m = await q(sb.from('banners').select('sort_order').order('sort_order', { ascending: false }).limit(1)); await q(sb.from('banners').insert({ ...w, sort_order: (m[0]?.sort_order || 0) + 1, created_by: S.me.id })); } } })) { toast('انحفظ الإعلان'); cur[0] === 'ads' ? again() : go('ads'); }
+};
+
+/* ───────── المستخدمون ───────── */
+VIEW.users = async () => { const s = (await rpc('admin_user_stats'))[0]; S.users = await rpc('admin_list_users', { p_search: null });
+  return head('المستخدمون') + `<div class="nums" style="margin-bottom:22px">${[[s.total, 'مسجّل'], [s.celiac, 'سيلياك'], [s.new_7d, 'جديد هذا الأسبوع'], [s.banned, 'محظور']].map(x => `<div><div class="big">${x[0]}</div><span class="muted">${x[1]}</span></div>`).join('')}</div>
+  <div class="stack"><label class="search">${ic('magnifying-glass')}<input type="search" placeholder="ابحث بالاسم أو البريد" aria-label="بحث" data-input="uq"></label>${chips([['all', 'الكل'], ['staff', 'الفريق'], ['celiac', 'سيلياك'], ['banned', 'محظور']], state.f || 'all', 'uf')}</div><div id="ul" style="margin-top:14px"></div>`; };
+AFTER.users = () => { const f = state.f || 'all', s = norm(state.q), L = S.users.filter(u => (f === 'all' || (f === 'staff' ? u.role !== 'user' : f === 'celiac' ? u.is_celiac : u.is_banned)) && (!s || norm(u.full_name + ' ' + u.email).includes(s)));
+  $('#ul').innerHTML = L.length ? `<div class="list">${L.slice(0, 300).map(u => `<a class="li" href="#/user/${u.id}"><span class="logo r">${ic('user-circle')}</span><span class="t"><b>${esc(u.full_name || 'مستخدم')}</b><span class="muted" dir="ltr">${esc(u.email)}</span></span>
+    ${u.is_banned ? '<span class="tag r">محظور</span>' : u.role !== 'user' ? `<span class="tag g">${ROLE[u.role]}</span>` : ''}</a>`).join('')}</div>` : empty('ما فيه نتائج'); };
+ACT.uq = (d, e) => { state.q = e.value; AFTER.users(); };
+ACT.uf = (d, b) => { state.f = d.v; $$('.chip', b.parentNode).forEach(c => c.setAttribute('aria-pressed', c === b)); AFTER.users(); };
+VIEW.user = async id => {
+  const [L, P, V] = await Promise.all([S.users && !state.fresh ? S.users : rpc('admin_list_users', { p_search: null }), q(sb.from('profiles').select('*').eq('id', id).single()), q(sb.from('votes').select(VCOL).eq('user_id', id).order('created_at', { ascending: false }).limit(50))]);
+  S.users = L; const u = S.u = { ...L.find(x => x.id === id), ...P }, me = id === S.me.id;
+  return head(esc(u.full_name), '', 'users') + `<div class="row" style="gap:18px">${pic(u.avatar_url, 'lg r', 'user-circle')}<div class="stack" style="gap:6px;justify-items:start"><span dir="ltr" style="overflow-wrap:anywhere">${esc(u.email)}</span><div class="row wrap"><span class="tag ${u.role !== 'user' ? 'g' : ''}">${ROLE[u.role]}</span>${u.is_celiac ? '<span class="tag g">سيلياك</span>' : ''}${u.is_banned ? '<span class="tag r">محظور</span>' : ''}</div>
+    <span class="muted">سجّل ${date(u.created_at)} · آخر دخول ${date(u.last_sign_in_at)}</span></div></div>
+  ${S.admin ? `<div class="acts sec"><button class="btn soft" data-act="ue">${ic('pencil-simple')}تعديل البيانات</button><button class="btn soft" data-act="newPush" data-user="${u.id}" data-name="${esc(u.full_name)}">${ic('bell')}أرسل له إشعار</button>
+    ${me ? '' : `<button class="btn line" data-act="ur">تغيير الدور</button><button class="btn line" data-act="ub">${ic('prohibit')}${u.is_banned ? 'رفع الحظر' : 'حظر'}</button><button class="btn red" data-act="ud">${ic('trash')}حذف الحساب</button>`}</div>` : ''}
+  <section class="sec"><h2 style="margin-bottom:12px">تجاربه (${u.votes_count ?? V.length})</h2>${V.length ? `<div class="list">${V.map(v => vote(v)).join('')}</div>` : empty('ما كتب أي تجربة')}</section>`;
+};
+const fresh = t => { state.fresh = 1; toast(t); again(); };
+ACT.ue = async () => { const u = S.u, c = await cityOpts(u.city); if (await form({ title: 'بيانات المستخدم', body: fld('الاسم', 'n', u.full_name, 'required') + sel('المدينة', 'c', [['', 'غير محددة'], ...c], u.city) + sw('مصاب بالسيلياك', 'ce', u.is_celiac), submit: v => rpc('admin_edit_user', { p_user: u.id, p_name: v.n, p_city: v.c, p_celiac: v.ce }) })) fresh('انحفظت البيانات'); };
+ACT.ur = async () => { if (await form({ title: 'دور المستخدم', body: `<p class="muted">المدير يتحكم بكل شي. المشرف يراجع الأماكن والتجارب والبلاغات فقط.</p>${sel('الدور', 'r', Object.entries(ROLE), S.u.role)}`, submit: v => rpc('admin_set_role', { p_email: S.u.email, p_role: v.r }) })) fresh('تغيّر الدور'); };
+ACT.ub = async () => { const b = !S.u.is_banned; if (!b || await ask('حظر المستخدم؟', 'ما يقدر يقيّم ولا يضيف أماكن، وتبقى تجاربه السابقة.', 'حظر', 1)) { await rpc('admin_set_ban', { p_user: S.u.id, p_banned: b }); fresh(b ? 'انحظر' : 'ارتفع الحظر'); } };
+ACT.ud = async () => { if (await form({ title: 'حذف الحساب نهائيًا', ok: 'حذف نهائي', red: 1, body: `<p>ينحذف حسابه وكل تجاربه، وما فيه رجعة. الأماكن اللي أضافها تبقى.</p>${fld('اكتب بريده للتأكيد', 'e', '', 'dir="ltr" autocomplete="off"')}`,
+  submit: v => { if (v.e.trim().toLowerCase() !== S.u.email.toLowerCase()) throw new Error('البريد غير مطابق'); return rpc('admin_delete_user', { p_user: S.u.id }); } })) { S.users = null; toast('انحذف الحساب'); go('users'); } };
+
+/* ───────── واجهة التطبيق ───────── */
+const GR = [['home', 'نصوص الرئيسية'], ['sections', 'إظهار وإخفاء'], ['images', 'الصور'], ['cats', 'الأقسام'], ['safety', 'مستوى الأمان'], ['onboarding', 'شاشات البداية'], ['about', 'عن التطبيق'], ['legal', 'الخصوصية والشروط']];
+async function keys(g) {
+  const K = await q(sb.from('content_keys').select('*').eq('grp', g).order('sort').order('key')); if (!K.length) return K;
+  const V = await q(sb.from('content_values').select('key,value,version,status').eq('locale', 'ar').in('key', K.map(k => k.key)).order('version'));
+  S.k ||= {}; for (const k of K) { const m = V.filter(v => v.key === k.key); k.v = m.filter(v => v.status === 'published').pop()?.value ?? ''; k.max = m.pop()?.version || 0; S.k[k.key] = k; } return K;
+}
+const keyRow = k => k.kind === 'toggle' ? `<div class="key">${sw(esc(k.description), k.key, k.v === '1', `data-change="ktog" data-k="${esc(k.key)}"`)}</div>`
+  : `<div class="key"><div class="row"><label for="k-${esc(k.key)}" class="sp muted">${esc(k.description || k.key)}</label>${k.is_safety_critical ? '<span class="tag a">نص صحي</span>' : ''}<button class="icb" data-act="khist" data-k="${esc(k.key)}" aria-label="النسخ السابقة">${ic('clock-counter-clockwise')}</button></div>
+  ${k.kind === 'long' ? `<textarea id="k-${esc(k.key)}" data-input="kin" data-k="${esc(k.key)}" ${k.v.length > 400 ? 'style="min-height:320px"' : ''}>${esc(k.v)}</textarea>` : `<input id="k-${esc(k.key)}" data-input="kin" data-k="${esc(k.key)}" value="${esc(k.v)}" ${/email|whatsapp|ios_id/.test(k.key) ? 'dir="ltr"' : ''}>`}<div hidden><button class="btn sm" data-act="ksave" data-k="${esc(k.key)}">نشر في التطبيق</button></div></div>`;
+const put = async (key, value, note) => { const k = S.k[key]; await q(sb.from('content_values').insert({ key, locale: 'ar', value, version: k.max + 1, status: 'published', change_note: note || null, updated_by: S.me.id })); k.max++; k.v = value; };
+ACT.kin = (d, e) => { e.parentNode.lastElementChild.hidden = e.value.trim() === S.k[d.k].v; };
+ACT.ksave = async d => { const e = $(`#k-${CSS.escape(d.k)}`), k = S.k[d.k], v = e.value.trim(); if (!v && k.key !== 'app.ios_id' && k.key !== 'contact.whatsapp') throw new Error('اكتب النص أولًا');
+  if (k.key === 'contact.whatsapp' && v && !/^\d{10,15}$/.test(v)) throw new Error('الرقم بالصيغة الدولية وأرقام فقط، مثل 9665xxxxxxxx');
+  let n; if (k.is_safety_critical) { const r = await form({ title: 'سبب التغيير', ok: 'نشر', body: `<p class="muted">هذا نص صحي يعتمد عليه المرضى، ويتسجل سبب تغييره.</p>${area('السبب', 'n', '', 'required')}` }); if (!r?.n.trim()) return; n = r.n.trim(); }
+  await put(d.k, v, n); e.parentNode.lastElementChild.hidden = true; toast('انتشر في التطبيق'); };
+ACT.ktog = async (d, e) => { await put(d.k, e.checked ? '1' : '0'); toast(e.checked ? 'تفعّل' : 'توقّف'); };
+ACT.khist = async d => { const L = await q(sb.from('content_values').select('*,profiles(full_name)').eq('key', d.k).eq('locale', 'ar').order('version', { ascending: false }).limit(20)); let b;
+  await form({ title: 'النسخ السابقة', no: 'إغلاق', ok: 'تم', on: f => $$('[data-r]', f).forEach(x => x.onclick = () => { b = L[x.dataset.r].value; $('#dlg').close(); }), body: L.length ? `<div class="list">${L.map((v, i) => `<div class="li"><div class="t"><span class="muted">${date(v.updated_at, 1)}${v.profiles ? ' · ' + esc(v.profiles.full_name) : ''}</span><div class="q">${esc(v.value.slice(0, 220))}${v.value.length > 220 ? '…' : ''}</div></div>${i ? `<button type="button" class="btn line sm" data-r="${i}">استرجاع</button>` : ''}</div>`).join('')}</div>` : '<p>ما فيه نسخ سابقة</p>' });
+  if (b != null) { const e = $(`#k-${CSS.escape(d.k)}`); e.value = b; ACT.kin(d, e); toast('اضغط «نشر في التطبيق» لاعتماده'); } };
+VIEW.look = async g => { g = GR.some(x => x[0] === g) ? g : 'home'; const K = await keys(g);
+  const H = { legal: 'هذه نسخة التطبيق. صفحات الموقع glutpass.com لها نسختها المستقلة.', images: 'أي صورة ترفعها تحل محل المدمجة في التطبيق.', sections: 'اللي توقفه يختفي من الشاشة الرئيسية.', about: 'البريد والواتساب يستخدمهم زر «تواصل معنا» وزر الإعلانات.' }[g] || '';
+  return head('واجهة التطبيق') + chips(GR, g, 'lg') + `<p class="muted" style="margin:14px 0">${H ? H + ' ' : ''}يوصل التغيير للمستخدم عند فتح التطبيق من جديد.</p>` + (g === 'images' ? `<div class="grid">${K.map(k => { const n = k.key.slice(4), i = n.startsWith('c_');
+    return `<div class="pic ${i ? 'icon' : ''}"><img src="${esc(k.v || `img/${n}.webp`)}" alt="" loading="lazy"><b>${esc(k.description)}</b><div class="row wrap"><button class="btn soft sm" data-act="kimg" data-k="${esc(k.key)}">تغيير</button>${k.v ? `<button class="btn line sm" data-act="kreset" data-k="${esc(k.key)}">الأصلية</button>` : ''}</div></div>`; }).join('')}</div>` : K.map(keyRow).join('')); };
+ACT.lg = d => go('look/' + d.v);
+ACT.kimg = async d => { const u = await upload({ bucket: 'banners', folder: 'app', w: 1400, h: 1800 }); if (u) { await put(d.k, u); toast('تغيّرت الصورة'); again(); } };
+ACT.kreset = async d => { await put(d.k, ''); toast('رجعت الصورة الأصلية'); again(); };
+
+/* ───────── النصيحة والمدن والكلمات ───────── */
+VIEW.tips = async () => { const T = S.tips = await q(sb.from('community_tips').select('*').order('sort_order')); const live = T.find(t => t.is_active);
+  return head('نصيحة المجتمع', add('tip', 'نصيحة')) + `<p class="muted" style="margin-bottom:14px">تظهر في شاشة البحث أول نصيحة مفعّلة.</p>` + (T.length ? `<div class="list">${T.map(t => `<div class="li ${t.is_active ? '' : 'off'}"><div class="t"><b>${esc(t.title_ar)}</b><div>${esc(t.body_ar)}</div>${t === live ? '<span class="tag g" style="margin-top:6px">ظاهرة الآن</span>' : ''}<div class="acts"><button class="btn line sm" data-act="tip" data-id="${t.id}">تعديل</button><button class="btn red sm" data-act="tdel" data-id="${t.id}">حذف</button></div></div></div>`).join('')}</div>` : empty('ما فيه نصائح')); };
+ACT.tip = async d => { const t = d.id ? S.tips.find(x => x.id === d.id) : { title_ar: 'نصيحة المجتمع', is_active: true, sort_order: S.tips.length + 1 };
+  if (await form({ title: d.id ? 'تعديل النصيحة' : 'نصيحة جديدة', body: fld('العنوان', 'title_ar', t.title_ar, 'required') + area('النص', 'body_ar', t.body_ar, 'required') + fld('الترتيب', 'sort_order', t.sort_order, 'type="number"') + sw('مفعّلة', 'is_active', t.is_active),
+    submit: v => { const w = { title_ar: v.title_ar.trim(), body_ar: v.body_ar.trim(), sort_order: +v.sort_order || 0, is_active: v.is_active }; return d.id ? upd('community_tips', d.id, w) : q(sb.from('community_tips').insert(w)); } })) { toast('انحفظت'); again(); } };
+ACT.tdel = async d => { if (await ask('حذف النصيحة؟', 'تنحذف نهائيًا.', 'حذف', 1)) { await del('community_tips', d.id); again(); } };
+VIEW.cities = async () => { const [C, P] = await Promise.all([q(sb.from('cities').select('*').order('sort_order').order('name_ar')), q(sb.from('places').select('city').eq('status', 'published'))]); S.cities = C;
+  return head('المدن', add('city', 'مدينة')) + `<p class="muted" style="margin-bottom:14px">بنفس ترتيبها في اختيار المدينة داخل التطبيق.</p><div class="list">${C.map((c, i) => `<div class="li ${c.is_active ? '' : 'off'}"><div class="t"><b>${esc(c.name_ar)}</b><span class="muted">${P.filter(p => norm(p.city) === norm(c.name_ar)).length} مكان${c.is_active ? '' : ' · مخفية'}</span></div>
+    ${i ? `<button class="icb" data-act="cup" data-i="${i}" aria-label="ارفع ${esc(c.name_ar)}">${ic('arrow-up')}</button>` : ''}<button class="icb" data-act="cvis" data-id="${c.id}" aria-label="${c.is_active ? 'إخفاء' : 'إظهار'}">${ic(c.is_active ? 'eye' : 'eye-slash')}</button><button class="icb" data-act="city" data-id="${c.id}" aria-label="تعديل">${ic('pencil-simple')}</button><button class="icb red" data-act="cdel" data-id="${c.id}" aria-label="حذف">${ic('trash')}</button></div>`).join('')}</div>`; };
+ACT.city = async d => { const c = S.cities.find(x => x.id === d.id); if (await form({ title: c ? 'تعديل المدينة' : 'مدينة جديدة', body: fld('الاسم', 'n', c?.name_ar, 'required') + (c ? '<p class="muted">أماكن هذه المدينة يتغيّر اسم مدينتها معها.</p>' : ''), submit: async v => { const n = v.n.trim(); if (n.length < 2) throw new Error('اكتب اسم المدينة');
+  if (!c) return q(sb.from('cities').insert({ name_ar: n, sort_order: S.cities.length + 1, created_by: S.me.id })); await upd('cities', c.id, { name_ar: n }); await q(sb.from('places').update({ city: n }).eq('city', c.name_ar)); } })) { toast('انحفظت'); again(); } };
+ACT.cvis = async d => { const c = S.cities.find(x => x.id === d.id); await upd('cities', c.id, { is_active: !c.is_active }); again(); };
+ACT.cup = async d => { const L = S.cities, i = +d.i;[L[i - 1], L[i]] = [L[i], L[i - 1]]; for (let k = 0; k < L.length; k++) if (L[k].sort_order !== k + 1) await upd('cities', L[k].id, { sort_order: k + 1 }); again(); };
+ACT.cdel = async d => { if (await ask('حذف المدينة؟', 'أماكنها تبقى كما هي. الإخفاء يكفي غالبًا.', 'حذف', 1)) { await del('cities', d.id); again(); } };
+VIEW.words = async () => { const W = await q(sb.from('banned_words').select('*').order('created_at', { ascending: false })); S.words = W;
+  return head('الكلمات المحظورة', add('word', 'كلمة')) + `<p class="muted" style="margin-bottom:14px">أي إضافة أو تعليق فيه كلمة منها ما ينتشر، ويوصلك في المراجعة.</p>` + (W.length ? `<div class="list">${W.map(w => `<div class="li"><div class="t">${sw(esc(w.word), 'w', w.is_active, `data-change="wt" data-id="${w.id}"`)}</div><button class="icb red" data-act="wd" data-id="${w.id}" aria-label="حذف ${esc(w.word)}">${ic('trash')}</button></div>`).join('')}</div>` : empty('ما فيه كلمات محظورة')); };
+ACT.word = async () => { if (await form({ title: 'كلمة محظورة', ok: 'إضافة', body: fld('الكلمة', 'w', '', 'required'), submit: v => q(sb.from('banned_words').insert({ word: v.w.trim() })) })) again(); };
+ACT.wt = (d, e) => upd('banned_words', d.id, { is_active: e.checked });
+ACT.wd = async d => { if (await ask('حذف الكلمة؟', 'تصير مسموحة في التطبيق.', 'حذف', 1)) { await del('banned_words', d.id); again(); } };
+
+/* ───────── السجل والإعدادات ───────── */
+const audit = a => `<div class="li"><div class="t">${a.places ? `<a href="#/place/${a.place_id}"><b>${esc(a.places.name_ar)}</b></a>` : ''}<div class="row wrap">${a.old_status ? safeTag(a.old_status) : '<span class="tag">من التجارب</span>'}${ic('caret-left')}${a.new_status ? safeTag(a.new_status) : '<span class="tag">من التجارب</span>'}</div>${a.reason ? `<div class="q">${esc(a.reason)}</div>` : ''}<span class="muted">${esc(a.profiles?.full_name || 'النظام')} · ${date(a.created_at, 1)}</span></div></div>`;
+VIEW.log = async () => { const f = state.f || 'safety'; const h = head('سجل التغييرات') + chips([['safety', 'مستوى الأمان'], ['content', 'النصوص والإعدادات']], f, 'logf') + '<div style="margin-top:14px">';
+  if (f === 'safety') { const L = await q(sb.from('safety_audit_log').select('*,places(name_ar),profiles(full_name)').order('created_at', { ascending: false }).limit(100)); return h + (L.length ? `<div class="list">${L.map(audit).join('')}</div>` : empty('ما فيه تغييرات')) + '</div>'; }
+  const L = await q(sb.from('content_values').select('*,content_keys(description,kind),profiles(full_name)').not('updated_by', 'is', null).order('updated_at', { ascending: false }).limit(100));
+  return h + (L.length ? `<div class="list">${L.map(v => `<div class="li"><div class="t"><b>${esc(v.content_keys?.description || v.key)}</b><div class="q">${v.content_keys?.kind === 'toggle' ? (v.value === '1' ? 'تفعّل' : 'توقّف') : esc(v.value.slice(0, 160))}</div>${v.change_note ? `<div class="muted">السبب: ${esc(v.change_note)}</div>` : ''}<span class="muted">${esc(v.profiles?.full_name)} · ${date(v.updated_at, 1)}</span></div></div>`).join('')}</div>` : empty('ما فيه تغييرات')) + '</div>'; };
+ACT.logf = d => { state.f = d.v; again(); };
+VIEW.settings = async () => { const K = S.admin ? await keys('submit') : [];
+  return head('الإعدادات') + (K.length ? `<h2>إضافات المستخدمين</h2>${K.map(keyRow).join('')}` : '') + `<section class="sec"><h2 style="margin-bottom:12px">حسابي</h2><p>${esc(S.me.full_name)}، ${ROLE[S.me.role]}</p><p class="muted" dir="ltr" style="text-align:right">${esc(S.email)}</p>
+  <div class="acts"><button class="btn soft" data-act="myname">تغيير الاسم</button><button class="btn soft" data-act="mypw">تغيير كلمة المرور</button><button class="btn line" data-act="out">${ic('sign-out')}تسجيل الخروج</button></div></section>`; };
+ACT.myname = async () => { let n; if (await form({ title: 'اسمي', body: fld('الاسم', 'n', S.me.full_name, 'required'), submit: v => { n = v.n.trim(); return upd('profiles', S.me.id, { full_name: n }); } })) { S.me.full_name = n; again(); } };
+ACT.mypw = async () => { if (await form({ title: 'كلمة مرور جديدة', body: fld('كلمة المرور', 'p', '', 'type="password" minlength="8" required autocomplete="new-password" dir="ltr"'), submit: async v => { const { error } = await sb.auth.updateUser({ password: v.p }); if (error) throw /different/.test(error.message) ? new Error('اختر كلمة غير الحالية') : error; } })) toast('تغيّرت كلمة المرور'); };
+
+/* ───────── الدخول ───────── */
+function login(msg) {
+  $('#root').innerHTML = `<div class="login"><div class="ph">${leaf}</div><form id="lf"><h1>${mark()}لوحة التحكم</h1><p class="muted">الدخول لفريق GlutPass فقط</p>
+    <label class="f"><span>البريد</span><input name="e" type="email" dir="ltr" autocomplete="username" required></label><label class="f"><span>كلمة المرور</span><input name="p" type="password" dir="ltr" autocomplete="current-password" required></label>
+    <button class="btn">دخول</button><button class="btn line" type="button" id="fp">نسيت كلمة المرور</button></form></div>`;
+  if (msg) toast(msg, 1); const f = $('#lf');
+  f.onsubmit = async e => { e.preventDefault(); const b = $('.btn', f); b.disabled = true; const { error } = await sb.auth.signInWithPassword({ email: f.e.value.trim(), password: f.p.value }); b.disabled = false; if (error) toast(ar(error), 1); else boot(); };
+  $('#fp').onclick = async () => { if (!f.e.value.trim()) return toast('اكتب بريدك أولًا', 1); const { error } = await sb.auth.resetPasswordForEmail(f.e.value.trim(), { redirectTo: 'https://glutpass.com/reset' }); toast(error ? ar(error) : 'أرسلنا رابط التغيير على بريدك', !!error); };
+}
+async function boot() {
+  $('#root').innerHTML = loader;
+  const { data } = await sb.auth.getSession(); if (!data.session) return login();
+  try {
+    const me = await q(sb.from('profiles').select('*').eq('id', data.session.user.id).single());
+    if (!['admin', 'moderator'].includes(me.role) || me.is_banned) { await sb.auth.signOut(); return login('حسابك ما عنده صلاحية دخول اللوحة'); }
+    S.me = me; S.email = data.session.user.email; S.admin = me.role === 'admin'; shell(); await render(); if (cur[0] !== 'home') { await badges(); marks(); }
+  } catch (e) { $('#root').innerHTML = empty(esc(ar(e)), '<button class="btn soft" data-act="hard">إعادة المحاولة</button>'); }
+}
+boot();
