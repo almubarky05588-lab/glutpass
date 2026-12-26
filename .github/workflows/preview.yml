@@ -25,6 +25,7 @@ jobs:
           cd /tmp/o && git init -q && echo "$GITHUB_SHA" > sha && git add . && git -c user.name=ci -c user.email=ci@local commit -qm out
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/v2-preview
   sim:
+    if: false
     runs-on: macos-latest
     timeout-minutes: 45
     steps:

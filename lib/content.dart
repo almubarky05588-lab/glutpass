@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'legal.dart';
 
 /// طبقة النصوص القابلة للتحرير من لوحة التحكم.
 ///
@@ -48,7 +49,7 @@ class Content {
   static Map<String, String> _live = {};
 
   /// النص المطلوب — من الخادم إن توفّر، وإلا من النسخة المدمجة.
-  static String t(String key) => _live[key] ?? _bundled[key] ?? '';
+  static String t(String key) => _live[key] ?? _bundled[key] ?? legalBundled[key] ?? '';
 
   /// رابط بلاط الخريطة. نرفض أي قيمة لا تحمل {z} لأنها تكسر الخريطة،
   /// فنعود للمصدر المدمج بدل أن يرى المستخدم شاشة رمادية.

@@ -9,7 +9,7 @@ import '../social_auth.dart';
 import '../ui.dart';
 import '../push.dart';
 import 'details.dart';
-import '../main.dart' show AboutScreen;
+import '../main.dart' show AboutScreen, LegalScreen;
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -93,7 +93,41 @@ class _AccountScreenState extends State<AccountScreen> {
     }
   }
 
+  /// رسائل Supabase إنجليزية، فنترجم الشائع منها
+  static String _authError(AuthException e) {
+    final m = e.message.toLowerCase();
+    if (m.contains('invalid login')) return 'البريد أو كلمة المرور غير صحيحة';
+    if (m.contains('not confirmed')) {
+      return 'حسابك ينتظر التأكيد، افتح الرابط اللي وصلك على البريد';
+    }
+    if (m.contains('already registered') || m.contains('already been')) {
+      return 'هذا البريد مسجّل من قبل، سجّل الدخول';
+    }
+    if (m.contains('rate limit') || m.contains('security purposes')) {
+      return 'محاولات كثيرة، انتظر دقيقة وحاول مرة ثانية';
+    }
+    if (m.contains('password')) return 'كلمة المرور ضعيفة، اكتب ٦ أحرف على الأقل';
+    if (m.contains('email')) return 'تأكد من كتابة البريد بشكل صحيح';
+    return 'تعذّر إكمال العملية، حاول مرة ثانية';
+  }
+
+  String? _invalid() {
+    final mail = _email.text.trim();
+    if (_signup && _name.text.trim().length < 2) return 'اكتب اسمك';
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(mail)) {
+      return 'اكتب بريدًا صحيحًا';
+    }
+    if (_pass.text.length < 6) return 'كلمة المرور ٦ أحرف على الأقل';
+    return null;
+  }
+
   Future<void> _submit() async {
+    final bad = _invalid();
+    if (bad != null) {
+      setState(() => _msg = bad);
+      return;
+    }
+    FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
       _msg = null;
@@ -110,8 +144,14 @@ class _AccountScreenState extends State<AccountScreen> {
             'is_celiac': _celiac,
           },
         );
-        if (r.session == null) {
-          setState(() => _msg = 'تحقّق من بريدك لتأكيد الحساب');
+        // بريد مسجّل من قبل: Supabase يرجّع مستخدمًا بلا هويات ولا يرسل شيئًا
+        if (r.session == null && (r.user?.identities ?? const []).isEmpty) {
+          setState(() => _msg = 'هذا البريد مسجّل من قبل، سجّل الدخول');
+        } else if (r.session == null) {
+          setState(() {
+            _signup = false;
+            _msg = 'أرسلنا رابط التأكيد إلى بريدك، افتحه ثم سجّل الدخول';
+          });
         }
       } else {
         await a.signInWithPassword(
@@ -119,12 +159,124 @@ class _AccountScreenState extends State<AccountScreen> {
       }
       await _load();
     } on AuthException catch (e) {
-      setState(() => _msg = e.message);
-    } catch (e) {
-      setState(() => _msg = '$e');
+      setState(() => _msg = _authError(e));
+    } catch (_) {
+      setState(() => _msg = 'تعذّر الاتصال، تأكد من الإنترنت وحاول مرة ثانية');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  // ــــــــ حذف الحساب والمحظورون ــــــــ
+
+  Future<void> _deleteAccount() async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text('حذف الحساب نهائيًا؟', style: display(26)),
+        content: const Text(
+            'ينحذف حسابك واسمك وصورتك وبريدك وتقييماتك ومحفوظاتك، '
+            'وما تقدر ترجعها. الأماكن اللي أضفتها تبقى في الدليل بلا اسمك.',
+            style: TextStyle(fontSize: 14, color: cDark, height: 1.8)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dctx, false),
+              child: const Text('تراجع', style: TextStyle(color: cGrey))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: cRed),
+            onPressed: () => Navigator.pop(dctx, true),
+            child: const Text('حذف الحساب'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    setState(() => _busy = true);
+    final c = Supabase.instance.client;
+    try {
+      final id = c.auth.currentUser!.id;
+      try {
+        await c.storage.from('avatars').remove(['$id/avatar.jpg']);
+      } catch (_) {}
+      await c.rpc('delete_my_account');
+      try {
+        await c.auth.signOut(scope: SignOutScope.local);
+      } catch (_) {}
+      _email.clear();
+      _pass.clear();
+      _name.clear();
+      await _load();
+      _toast('حُذف حسابك وبياناتك', ok: true);
+    } on PostgrestException catch (e) {
+      _toast(e.message);
+    } catch (_) {
+      _toast('تعذّر حذف الحساب، حاول مرة ثانية');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _blocks() async {
+    final c = Supabase.instance.client;
+    List rows;
+    try {
+      rows = await c.rpc('my_blocks') as List;
+    } catch (_) {
+      _toast('تعذّر تحميل القائمة');
+      return;
+    }
+    if (!mounted) return;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sctx) => StatefulBuilder(
+        builder: (sctx, setS) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('المحظورون', style: display(26)),
+              const SizedBox(height: 10),
+              if (rows.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Text('ما حظرت أحد',
+                      style: TextStyle(fontSize: 14, color: cGrey)),
+                ),
+              Flexible(
+                child: ListView(shrinkWrap: true, children: [
+                  for (final b in List.of(rows))
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${b['name']}',
+                          style: const TextStyle(fontSize: 15, color: cDark)),
+                      trailing: TextButton(
+                        onPressed: () async {
+                          try {
+                            await c
+                                .from('user_blocks')
+                                .delete()
+                                .eq('blocker_id', c.auth.currentUser!.id)
+                                .eq('blocked_id', b['id'] as String);
+                            setS(() => rows.remove(b));
+                          } catch (_) {
+                            _toast('تعذّر إلغاء الحظر');
+                          }
+                        },
+                        child: const Text('إلغاء الحظر',
+                            style: TextStyle(color: cGreen)),
+                      ),
+                    ),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 
   /// إعادة تعيين كلمة المرور — يرسل Supabase رابطاً للبريد
@@ -183,7 +335,7 @@ class _AccountScreenState extends State<AccountScreen> {
       // لا نكشف إن كان البريد مسجّلاً أم لا — حماية لخصوصية المستخدمين
       _toast('إن كان البريد مسجّلاً فسيصلك رابط الاستعادة', ok: true);
     } on AuthException catch (e) {
-      _toast(e.message);
+      _toast(_authError(e));
     } catch (_) {
       _toast('تعذّر الإرسال — حاول بعد قليل');
     }
@@ -386,7 +538,7 @@ class _AccountScreenState extends State<AccountScreen> {
           .updateUser(UserAttributes(email: v.trim()));
       _toast('أُرسل رابط التأكيد — راجع بريدك', ok: true);
     } on AuthException catch (e) {
-      _toast(e.message);
+      _toast(_authError(e));
     } catch (e) {
       _toast('$e');
     }
@@ -785,7 +937,10 @@ class _AccountScreenState extends State<AccountScreen> {
             await Navigator.push(
                 ctx, MaterialPageRoute(builder: (_) => const AboutScreen()));
           }),
-          _link(Ph.signOut, 'تسجيل الخروج', _out, color: cRed),
+          _link(Ph.prohibit, 'المحظورون', _blocks),
+          _link(Ph.signOut, 'تسجيل الخروج', _out),
+          _link(Ph.trash, 'حذف الحساب', _busy ? () {} : _deleteAccount,
+              color: cRed),
         ]),
       ),
     ]);
@@ -1090,7 +1245,7 @@ class _AccountScreenState extends State<AccountScreen> {
           const SizedBox(height: 18),
 
           if (_signup) ...[
-            _field(_name, 'الاسم الكامل', 'اكتب اسمك'),
+            _field(_name, 'الاسم الكامل', 'اكتب اسمك', kind: TextInputType.name),
             const SizedBox(height: 14),
           ],
           _field(_email, 'البريد الإلكتروني', 'example@email.com'),
@@ -1159,7 +1314,9 @@ class _AccountScreenState extends State<AccountScreen> {
               ),
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
+          _consent(),
+          const SizedBox(height: 14),
           FilledButton(
             onPressed: _busy ? null : _submit,
             style: FilledButton.styleFrom(
@@ -1206,8 +1363,30 @@ class _AccountScreenState extends State<AccountScreen> {
     ]);
   }
 
+  /// الموافقة تشمل كل طرق الدخول لأن أول دخول عبر Apple أو Google ينشئ حسابًا
+  Widget _consent() {
+    Widget doc(String t, String key) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => LegalScreen(t, key))),
+          child: Text(t,
+              style: const TextStyle(
+                  fontSize: 12.5,
+                  height: 1.9,
+                  color: cGreen,
+                  fontWeight: FontWeight.w700)),
+        );
+    const s = TextStyle(fontSize: 12.5, height: 1.9, color: cGrey);
+    return Wrap(alignment: WrapAlignment.center, children: [
+      const Text('بمتابعتك توافق على ', style: s),
+      doc('شروط الاستخدام', 'legal.terms.body'),
+      const Text(' و', style: s),
+      doc('سياسة الخصوصية', 'legal.privacy.body'),
+    ]);
+  }
+
   Widget _field(TextEditingController c, String label, String hint,
-          {bool hide = false}) =>
+          {bool hide = false, TextInputType? kind}) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label,
             style: const TextStyle(
@@ -1222,8 +1401,9 @@ class _AccountScreenState extends State<AccountScreen> {
             controller: c,
             obscureText: hide,
             textAlign: TextAlign.start,
-            keyboardType:
-                hide ? TextInputType.text : TextInputType.emailAddress,
+            keyboardType: kind ??
+                (hide ? TextInputType.text : TextInputType.emailAddress),
+            autocorrect: false,
             decoration: InputDecoration(
                 border: InputBorder.none,
                 hintText: hint,
