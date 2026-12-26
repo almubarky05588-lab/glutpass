@@ -1,10 +1,8 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../content.dart';
 import '../core.dart';
 import '../ph.dart';
 import '../ui.dart';
@@ -841,7 +839,7 @@ class LocationPicker extends StatefulWidget {
 }
 
 class _LocationPickerState extends State<LocationPicker> {
-  final _mc = MapController();
+  GoogleMapController? _mc;
   final _q = TextEditingController();
   LatLng _at = const LatLng(24.7136, 46.6753);
   List<Map<String, dynamic>> _hits = [];
@@ -853,6 +851,13 @@ class _LocationPickerState extends State<LocationPicker> {
     super.initState();
     if (widget.initial != null) _at = widget.initial!;
     _q.text = widget.query.trim();
+  }
+
+  @override
+  void dispose() {
+    _mc?.dispose();
+    _q.dispose();
+    super.dispose();
   }
 
   Future<void> _search() async {
@@ -886,7 +891,7 @@ class _LocationPickerState extends State<LocationPicker> {
       _open = false;
       _hits = [];
     });
-    _mc.move(p, 16);
+    _mc?.animateCamera(CameraUpdate.newLatLngZoom(p, 16));
     FocusScope.of(context).unfocus();
   }
 
@@ -951,25 +956,18 @@ class _LocationPickerState extends State<LocationPicker> {
           ),
           Expanded(
             child: Stack(children: [
-              FlutterMap(
-                mapController: _mc,
-                options: MapOptions(
-                  initialCenter: _at,
-                  initialZoom: widget.initial == null ? 11 : 16,
-                  minZoom: 4,
-                  maxZoom: 18,
-                  onPositionChanged: (pos, _) {
-                    _at = pos.center;
-                  },
-                ),
-                children: [
-                  TileLayer(
-                    // نفس مصدر الخريطة الرئيسية — يُدار من لوحة التحكم
-                    urlTemplate: Content.tileUrl,
-                    userAgentPackageName: 'com.glutpass.glutpass',
-                    maxNativeZoom: 19,
-                  ),
-                ],
+              GoogleMap(
+                initialCameraPosition: CameraPosition(
+                    target: _at, zoom: widget.initial == null ? 11 : 16),
+                minMaxZoomPreference: const MinMaxZoomPreference(4, 20),
+                myLocationButtonEnabled: false,
+                zoomControlsEnabled: false,
+                mapToolbarEnabled: false,
+                compassEnabled: false,
+                rotateGesturesEnabled: false,
+                tiltGesturesEnabled: false,
+                onMapCreated: (c) => _mc = c,
+                onCameraMove: (pos) => _at = pos.target,
               ),
               // الدبوس ثابت في المنتصف — الخريطة هي التي تتحرك تحته
               IgnorePointer(
@@ -1044,17 +1042,6 @@ class _LocationPickerState extends State<LocationPicker> {
                         style: TextStyle(fontSize: 12, color: cGrey)),
                   ),
                 ),
-              Positioned(
-                bottom: 2,
-                right: 8,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  color: Colors.white70,
-                  child: Text(Content.mapAttribution,
-                      style: const TextStyle(fontSize: 9, color: cGrey)),
-                ),
-              ),
             ]),
           ),
           Padding(

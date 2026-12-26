@@ -1,12 +1,11 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../content.dart';
 import '../core.dart';
+import '../map_pin.dart';
 import '../ph.dart';
 import '../ui.dart';
 import 'details.dart';
@@ -19,7 +18,9 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
-  final _mc = MapController();
+  GoogleMapController? _mc;
+  Map<String, BitmapDescriptor> _icons = {};
+  BitmapDescriptor? _selIcon;
   late Future<List<_Pin>> _f;
 
   // ── الفلاتر ──
@@ -30,10 +31,13 @@ class _MapScreenState extends State<MapScreen> {
 
   _Pin? _sel;
   LatLng? _me;
-  // يُرفع إن رفض مزوّد الخريطة تسليم البلاط (حظر أو انقطاع)
-  bool _tilesFailed = false;
   bool _locating = false;
-  bool _mapReady = false;
+
+  @override
+  void dispose() {
+    _mc?.dispose();
+    super.dispose();
+  }
 
   static const _riyadh = LatLng(24.7136, 46.6753);
 
@@ -65,7 +69,7 @@ class _MapScreenState extends State<MapScreen> {
     if (_city != 'الكل') q = q.eq('city', _city);
     if (_safeOnly) q = q.eq('effective_safety_status', 'SEPARATE_PREP');
     final r = await q;
-    return (r as List)
+    final pins = (r as List)
         .map((e) => e as Map<String, dynamic>)
         .where((m) => m['lat'] != null && m['lng'] != null)
         .map((m) => _Pin(
@@ -74,6 +78,26 @@ class _MapScreenState extends State<MapScreen> {
               m['address'] as String?,
             ))
         .toList();
+    _drawPins(pins);
+    return pins;
+  }
+
+  Future<void> _drawPins(List<_Pin> pins) async {
+    final l = await Future.wait(pins.map((p) => placePin(p.place, on: false)));
+    if (!mounted) return;
+    setState(() => _icons = {
+          for (var i = 0; i < pins.length; i++) pins[i].place.id: l[i]
+        });
+    _fit(pins);
+  }
+
+  Future<void> _select(_Pin p) async {
+    setState(() {
+      _sel = p;
+      _selIcon = null;
+    });
+    final d = await placePin(p.place, on: true);
+    if (mounted && _sel?.place.id == p.place.id) setState(() => _selIcon = d);
   }
 
   void _apply() {
@@ -120,7 +144,9 @@ class _MapScreenState extends State<MapScreen> {
       final at = LatLng(p.latitude, p.longitude);
       setState(() => _me = at);
       // التحريك للموقع يدوي فقط — لا نخطف الخريطة من المستخدم عند الفتح
-      if (!silent && _mapReady) _mc.move(at, 14);
+      if (!silent) {
+        _mc?.animateCamera(CameraUpdate.newLatLngZoom(at, 14));
+      }
     } catch (_) {
       if (!silent) _snack('تعذّر تحديد موقعك — حاول مرة أخرى');
     } finally {
@@ -159,7 +185,7 @@ class _MapScreenState extends State<MapScreen> {
   void _fit(List<_Pin> pins) {
     if (pins.isEmpty) return;
     if (pins.length == 1) {
-      _mc.move(pins.first.at, 14);
+      _mc?.animateCamera(CameraUpdate.newLatLngZoom(pins.first.at, 14));
       return;
     }
     double minLa = 90, maxLa = -90, minLo = 180, maxLo = -180;
@@ -169,10 +195,10 @@ class _MapScreenState extends State<MapScreen> {
       minLo = p.at.longitude < minLo ? p.at.longitude : minLo;
       maxLo = p.at.longitude > maxLo ? p.at.longitude : maxLo;
     }
-    _mc.fitCamera(CameraFit.bounds(
-      bounds: LatLngBounds(LatLng(minLa, minLo), LatLng(maxLa, maxLo)),
-      padding: const EdgeInsets.fromLTRB(50, 210, 50, 120),
-    ));
+    _mc?.animateCamera(CameraUpdate.newLatLngBounds(
+        LatLngBounds(
+            southwest: LatLng(minLa, minLo), northeast: LatLng(maxLa, maxLo)),
+        56));
   }
 
   // ─────────── ورقة التصفية ───────────
@@ -315,53 +341,39 @@ class _MapScreenState extends State<MapScreen> {
         final loading = s.connectionState == ConnectionState.waiting;
         final top = MediaQuery.of(ctx).padding.top;
         return Stack(children: [
-          FlutterMap(
-            mapController: _mc,
-            options: MapOptions(
-              initialCenter: pins.isEmpty ? _riyadh : pins.first.at,
-              initialZoom: 11,
-              minZoom: 4,
-              maxZoom: 18,
-              onTap: (_, __) => setState(() => _sel = null),
-              onMapReady: () {
-                _mapReady = true;
-                _fit(pins);
-              },
-            ),
-            children: [
-              TileLayer(
-                // المصدر يُدار من لوحة التحكم — تبديل المزوّد بلا بناء جديد
-                urlTemplate: Content.tileUrl,
-                userAgentPackageName: 'com.glutpass.glutpass',
-                maxNativeZoom: 19,
-                // بدل شاشة رمادية صامتة، نخبر المستخدم أن الخريطة لم تُحمّل
-                errorTileCallback: (_, __, ___) {
-                  if (_tilesFailed) return;
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) setState(() => _tilesFailed = true);
-                  });
-                },
-              ),
-              if (_me != null)
-                MarkerLayer(markers: [
+          GoogleMap(
+            initialCameraPosition:
+                const CameraPosition(target: _riyadh, zoom: 11),
+            minMaxZoomPreference: const MinMaxZoomPreference(4, 20),
+            // يبقي شعار قوقل ظاهرًا وحدود الأماكن خارج الأزرار
+            padding: EdgeInsets.only(
+                top: top + 122, bottom: _sel == null ? 0 : 222),
+            myLocationEnabled: _me != null,
+            myLocationButtonEnabled: false,
+            zoomControlsEnabled: false,
+            mapToolbarEnabled: false,
+            compassEnabled: false,
+            rotateGesturesEnabled: false,
+            tiltGesturesEnabled: false,
+            onMapCreated: (c) {
+              _mc = c;
+              _fit(pins);
+            },
+            onTap: (_) => setState(() => _sel = null),
+            markers: {
+              for (final p in pins)
+                if (_icons[p.place.id] != null)
                   Marker(
-                      point: _me!, width: 26, height: 26, child: _meDot()),
-                ]),
-              MarkerLayer(
-                markers: pins
-                    .map((p) => Marker(
-                          point: p.at,
-                          width: 54,
-                          height: 62,
-                          alignment: Alignment.topCenter,
-                          child: GestureDetector(
-                            onTap: () => setState(() => _sel = p),
-                            child: _marker(p, _sel?.place.id == p.place.id),
-                          ),
-                        ))
-                    .toList(),
-              ),
-            ],
+                    markerId: MarkerId(p.place.id),
+                    position: p.at,
+                    zIndexInt: _sel?.place.id == p.place.id ? 1 : 0,
+                    icon: _sel?.place.id == p.place.id
+                        ? _selIcon ?? _icons[p.place.id]!
+                        : _icons[p.place.id]!,
+                    consumeTapEvents: true,
+                    onTap: () => _select(p),
+                  ),
+            },
           ),
 
           // تدرّج أبيض يبقي ساعة الجوال مقروءة فوق الخريطة
@@ -465,37 +477,6 @@ class _MapScreenState extends State<MapScreen> {
             ),
           ),
 
-          if (_tilesFailed)
-            Positioned(
-              top: top + 122,
-              right: 12,
-              left: 12,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                decoration: BoxDecoration(
-                  color: cAmberBg,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: cAmber.withValues(alpha: 0.35)),
-                ),
-                child: Row(children: [
-                  const Icon(Ph.wifiSlash, color: cAmber, size: 18),
-                  const SizedBox(width: 9),
-                  const Expanded(
-                    child: Text(
-                        'تعذّر تحميل الخريطة — الأماكن والتفاصيل تعمل كالمعتاد',
-                        style: TextStyle(
-                            fontSize: 12, color: cAmber, height: 1.5)),
-                  ),
-                  GestureDetector(
-                    onTap: () => setState(() => _tilesFailed = false),
-                    behavior: HitTestBehavior.opaque,
-                    child: const Icon(Ph.x, color: cAmber, size: 16),
-                  ),
-                ]),
-              ),
-            ),
-
           if (loading)
             Positioned(
               top: top + 126,
@@ -561,7 +542,7 @@ class _MapScreenState extends State<MapScreen> {
 
           // زر تحديد موقعي — يرتفع فوق البطاقة عند ظهورها
           Positioned(
-            bottom: _sel == null ? 30 : 236,
+            bottom: _sel == null ? 34 : 250,
             left: 16,
             child: GestureDetector(
               onTap: () => _locate(),
@@ -593,17 +574,6 @@ class _MapScreenState extends State<MapScreen> {
                         color: cGreen,
                         size: 22),
               ),
-            ),
-          ),
-
-          Positioned(
-            bottom: 4,
-            right: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              color: Colors.white70,
-              child: Text(Content.mapAttribution,
-                  style: const TextStyle(fontSize: 9, color: cGrey)),
             ),
           ),
 
@@ -662,57 +632,6 @@ class _MapScreenState extends State<MapScreen> {
         ]),
       ),
     );
-  }
-
-  /// نقطة زرقاء لموقع المستخدم مع هالة — تمييزها عن دبابيس المطاعم مقصود
-  Widget _meDot() => Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF1A73E8).withValues(alpha: 0.22),
-          shape: BoxShape.circle,
-        ),
-        child: Center(
-          child: Container(
-            width: 14,
-            height: 14,
-            decoration: BoxDecoration(
-              color: const Color(0xFF1A73E8),
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2.4),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    blurRadius: 4)
-              ],
-            ),
-          ),
-        ),
-      );
-
-  Widget _marker(_Pin p, bool on) {
-    final c = p.place.badgeFg;
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        width: on ? 48 : 40,
-        height: on ? 48 : 40,
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          color: c,
-          borderRadius: BorderRadius.circular(on ? 15 : 13),
-          boxShadow: [
-            BoxShadow(
-                color: Colors.black.withValues(alpha: 0.28),
-                blurRadius: 6,
-                offset: const Offset(0, 2))
-          ],
-        ),
-        child: PlaceAvatar(p.place, size: on ? 42 : 34),
-      ),
-      Transform.translate(
-        offset: const Offset(0, -3),
-        child: Icon(Ph.caretDownFill, color: c, size: 20),
-      ),
-    ]);
   }
 
   /// بطاقة المطعم — مطابقة للتصميم: معلومات كاملة وزرّان أسفلها

@@ -49,8 +49,12 @@ jobs:
           rm -rf test
 
       - name: Patch Info.plist
+        env:
+          GMAPS_IOS_KEY: ${{ secrets.GMAPS_IOS_KEY }}
         run: |
           PL=ios/Runner/Info.plist
+          [ -n "$GMAPS_IOS_KEY" ] || { echo "السر GMAPS_IOS_KEY غير مضاف"; exit 1; }
+          /usr/libexec/PlistBuddy -c "Add :GMSApiKey string $(echo "$GMAPS_IOS_KEY" | tr -d '[:space:]')" "$PL"
           G=897505460808-03t9u56m3arogsh64rc4us8mc2a2r49c
           /usr/libexec/PlistBuddy -c "Add :GIDClientID string $G.apps.googleusercontent.com" "$PL"
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PL" || true
@@ -71,7 +75,6 @@ jobs:
             || /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription 'يستخدم GlutPass موقعك لعرض المطاعم القريبة منك على الخريطة وحساب المسافة إليها.'" "$PL"
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PL" || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string remote-notification" "$PL" || true
-          /usr/libexec/PlistBuddy -c "Print" "$PL"
 
       - name: Add push entitlement
         run: |
@@ -111,6 +114,7 @@ jobs:
           import Flutter
           import UIKit
           import FirebaseMessaging
+          import GoogleMaps
 
           @main
           @objc class AppDelegate: FlutterAppDelegate {
@@ -118,6 +122,9 @@ jobs:
               _ application: UIApplication,
               didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
             ) -> Bool {
+              if let key = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String {
+                GMSServices.provideAPIKey(key)
+              }
               GeneratedPluginRegistrant.register(with: self)
               application.registerForRemoteNotifications()
               return super.application(application, didFinishLaunchingWithOptions: launchOptions)
