@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core.dart';
 import '../ph.dart';
+import '../social_auth.dart';
 import '../ui.dart';
 import '../push.dart';
 import 'details.dart';
@@ -25,7 +26,7 @@ class _AccountScreenState extends State<AccountScreen> {
   bool _signup = false;
   bool _busy = false;
   bool _pushBusy = false;
-  String? _msg;
+  String? _msg, _socialMsg;
   Map<String, dynamic>? _me;
   List<Place> _saved = [];
 
@@ -987,50 +988,52 @@ class _AccountScreenState extends State<AccountScreen> {
 
   // ــــــــ شاشة الدخول ــــــــ
 
-  /// زر مزوّد خارجي — معطّل حتى تُضبط مفاتيحه في Supabase
-  Widget _providerBtn(String label, IconData ic, Color fg, Color bg,
-      {Color? border}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Opacity(
-        opacity: 0.45,
-        child: InkWell(
-          onTap: () => _toast('سيُفعَّل قريباً'),
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            height: 52,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(14),
-                border: border == null ? null : Border.all(color: border)),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(ic, size: 19, color: fg),
-              const SizedBox(width: 9),
-              Text(label,
-                  style: TextStyle(
-                      color: fg,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700)),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                    color: fg.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(8)),
-                child: Text('قريباً',
+  Future<void> _social(Future<bool> Function() signIn, String who) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _socialMsg = null;
+    });
+    try {
+      if (await signIn()) await _load();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _socialMsg = 'تعذّر الدخول عبر $who، حاول مرة ثانية');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _providerBtn(
+          String label, Widget icon, Color fg, Color bg, VoidCallback onTap,
+          {Color? border}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Opacity(
+          opacity: _busy ? .5 : 1,
+          child: GestureDetector(
+            onTap: _busy ? null : onTap,
+            child: Container(
+              height: 54,
+              decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(27),
+                  border: border == null ? null : Border.all(color: border)),
+              child:
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                icon,
+                const SizedBox(width: 10),
+                Text(label,
                     style: TextStyle(
                         color: fg,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700)),
-              ),
-            ]),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600)),
+              ]),
+            ),
           ),
         ),
-      ),
-    );
-  }
+      );
 
   Widget _form() {
     final w = MediaQuery.of(context).size.width;
@@ -1054,10 +1057,26 @@ class _AccountScreenState extends State<AccountScreen> {
           const SizedBox(height: 22),
 
           // ── المزوّدون ──
-          _providerBtn('المتابعة عبر Apple', Ph.appleLogo, Colors.white, cDark),
-          _providerBtn('المتابعة عبر Google', Ph.googleLogo, cDark,
+          _providerBtn(
+              'المتابعة عبر Apple',
+              const Icon(Ph.appleLogoFill, size: 22, color: Colors.white),
               Colors.white,
+              Colors.black,
+              () => _social(SocialAuth.apple, 'Apple')),
+          _providerBtn(
+              'المتابعة عبر Google',
+              Image.asset('assets/img/google.png', width: 20, height: 20),
+              cDark,
+              Colors.white,
+              () => _social(SocialAuth.google, 'Google'),
               border: cBorder),
+          if (_socialMsg != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 6),
+              child: Text(_socialMsg!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12.5, color: cRed)),
+            ),
           const SizedBox(height: 6),
           Row(children: [
             const Expanded(child: Divider(color: cBorder)),

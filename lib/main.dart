@@ -378,7 +378,7 @@ class AboutScreen extends StatelessWidget {
         const Center(child: GlutMark(width: 84)),
         const SizedBox(height: 12),
         Text('GlutPass', textAlign: TextAlign.center, style: display(34)),
-        const Text('الإصدار 1.1.2',
+        const Text('الإصدار 1.2.0',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: cGrey)),
         const SizedBox(height: 14),
