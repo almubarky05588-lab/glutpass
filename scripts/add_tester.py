@@ -1,6 +1,6 @@
-"""إرسال دعوات TestFlight مباشرة للمختبر في التطبيقات السبعة.
+"""فحص امتثال التصدير للنسخ وإصلاحه — برونز أولاً.
 
-إرسال فقط — لا حذف ولا تعديل.
+إذا كان usesNonExemptEncryption غير محدّد، النسخة لا تصل للمختبرين.
 """
 import os
 import sys
@@ -15,9 +15,7 @@ except ImportError:
     sys.exit("PyJWT غير مثبّت")
 
 API = "https://api.appstoreconnect.apple.com/v1"
-EMAIL = "napil_ksa1@hotmail.com"
 
-# بالترتيب: برونز أولاً
 ORDER = [
     ("برونز", ["sa.almubarky.bronz", "برونز"]),
     ("وصل", ["wassl", "وصل"]),
@@ -25,7 +23,6 @@ ORDER = [
     ("البيان", ["sa.almubarky.albayan", "البيان"]),
     ("ساعد", ["sa.almubarky.saed"]),
     ("قطعة سيارتك", ["sa.almubarky.qitaat"]),
-    ("GlutPass", ["com.glutpass.glutpass"]),
 ]
 
 JWT = jwt.encode(
@@ -48,40 +45,38 @@ def call(method, path, body=None):
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
         return {"__error": e.code,
-                "__body": e.read().decode(errors="replace")[:220]}
+                "__body": e.read().decode(errors="replace")[:200]}
 
-
-tid = None
-for t in call("GET", "/betaTesters?limit=200").get("data", []):
-    if (t["attributes"].get("email") or "").lower() == EMAIL:
-        tid = t["id"]
-if not tid:
-    sys.exit(f"ما لقيت تسجيل مختبر لـ {EMAIL}")
-print(f"المختبر: {tid}\n")
 
 apps = call("GET", "/apps?limit=200").get("data", [])
 
 for label, keys in ORDER:
-    match = None
+    app = None
     for a in apps:
         hay = f"{a['attributes']['name']} {a['attributes']['bundleId']}".lower()
         if any(k.lower() in hay for k in keys):
-            match = a
+            app = a
             break
-    if not match:
+    if not app:
         print(f"■ {label}: ما لقيت التطبيق")
         continue
 
-    res = call("POST", "/betaTesterInvitations", {"data": {
-        "type": "betaTesterInvitations",
-        "relationships": {
-            "app": {"data": {"type": "apps", "id": match["id"]}},
-            "betaTester": {"data": {"type": "betaTesters", "id": tid}},
-        },
-    }})
-    if "__error" in res:
-        print(f"■ {label} ({match['attributes']['name']}): ✗{res['__error']} {res['__body'][:150]}")
-    else:
-        print(f"■ {label} ({match['attributes']['name']}): ✓ أُرسلت الدعوة")
+    builds = call("GET", f"/builds?filter[app]={app['id']}&sort=-version&limit=3")
+    print(f"\n■ {label} ({app['attributes']['name']})")
+    for b in builds.get("data", []):
+        ba = b["attributes"]
+        enc = ba.get("usesNonExemptEncryption")
+        print(f"   نسخة {ba['version']} | {ba.get('processingState')}"
+              f" | امتثال التصدير: {enc}"
+              f" | منتهية: {ba.get('expired')}")
+        if enc is None and ba.get("processingState") == "VALID" and not ba.get("expired"):
+            res = call("PATCH", f"/builds/{b['id']}", {"data": {
+                "type": "builds", "id": b["id"],
+                "attributes": {"usesNonExemptEncryption": False},
+            }})
+            if "__error" in res:
+                print(f"      ✗ {res['__error']} {res['__body'][:120]}")
+            else:
+                print("      ✓ حُدِّد الامتثال — النسخة صارت متاحة للمختبرين")
 
-print(f"\nانتهى — افحص بريد {EMAIL}")
+print("\nانتهى")
