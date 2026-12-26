@@ -1,6 +1,6 @@
 // أدوات مشتركة: الاتصال، الرسم، النوافذ، الرفع
 import { SB_URL, SB_KEY } from './config.js';
-import { ICONS } from './icons.js';
+import { ICONS } from './icons.js?v=2';
 
 export const sb = window.supabase.createClient(SB_URL, SB_KEY);
 export const S = { me: null, admin: false, staff: false, badge: {} };

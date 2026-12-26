@@ -1,6 +1,6 @@
 // لوحة تحكم GlutPass
 import { sb, S, $, $$, esc, ic, mark, leaf, SAFE, safeTag, EXP, TYPE, ROLE, logoUrl, pic, date, empty, ar, toast, q, rpc, upd, del,
-  form, ask, upload, opts, fld, area, sel, sw, chips, norm } from './core.js';
+  form, ask, upload, opts, fld, area, sel, sw, chips, norm } from './core.js?v=2';
 
 /* ───────── التنقل ───────── */
 const NAV = [
